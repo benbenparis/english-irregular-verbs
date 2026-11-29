@@ -37,6 +37,32 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,2.4em,56px);m
 .iconbtn{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .iconbtn:hover{background:var(--soft);color:var(--accent)}
 .iconbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:10px}
+.pbtn{display:flex;align-items:center;gap:8px;text-align:left;font:inherit;font-weight:700;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);cursor:pointer}
+.pbtn:hover{background:var(--soft);border-color:var(--accent)}
+.pbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pbtn .lock{margin-left:auto;color:var(--muted);font-size:.9em}
+.pstatus{color:var(--muted);font-size:.95em;margin:10px 0 0;min-height:1.2em}
+.row2{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.pform{display:grid;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.pform input[type=text],.pform input[type=password]{font:inherit;font-size:1.05em;width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.profbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.profname{font-weight:700;flex:1 1 auto}
+.profname .muted{font-weight:400;color:var(--muted)}
+.profbtns{display:flex;flex-wrap:wrap;gap:8px}
+.profbar .pform{flex:1 1 100%}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}
+.stat b{display:block;font-family:var(--display);font-size:1.6em;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.85em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--bad-soft);color:var(--bad);font-weight:600;font-size:.9em}
+.chips .muted{color:var(--muted)}
+.phist{font-size:.95em;margin-top:8px}
+.phist td{white-space:nowrap;padding:7px 10px}
+.phist td:nth-child(2){white-space:normal}
+.ref .toreview{font-size:.75em;font-weight:700;color:var(--bad);background:var(--bad-soft);border-radius:6px;padding:1px 6px;margin-left:6px;font-style:normal;vertical-align:middle}
 .hist{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .hist li{border-left:3px solid var(--accent);padding:2px 0 2px 14px}
 .hist .vh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
@@ -113,7 +139,8 @@ td .wrong{color:var(--bad);font-size:.88em;text-decoration:line-through;text-dec
 .exohead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
 .exoinfo{color:var(--muted);font-size:.95em}
 .ipachk{flex:1 1 100%;padding-bottom:0;min-height:44px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;bottom:0;background:var(--card);padding:12px 0 0;margin-top:8px;border-top:1px solid var(--line)}
+/* Barre de boutons collée en bas : elle déborde du padding de la carte pour masquer entièrement ce qui défile dessous */
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;bottom:0;z-index:5;background:var(--card);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));margin:8px -16px -16px;border-top:1px solid var(--line);border-radius:0 0 14px 14px}
 .row .btn{flex:1 1 auto;text-align:center}
 .result{width:100%;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .result.ok{color:var(--ok)}.result.bad{color:var(--bad)}
@@ -147,7 +174,7 @@ details[open]>summary::before{transform:rotate(90deg)}
   #grid td.given{padding:.6em .75em}
   #grid td.given i{display:block;margin:0}
   td input{font-size:1em;min-height:0;padding:.5em .65em}
-  .row{position:static;background:none;padding:0;margin-top:16px;border:0}
+  .row{position:static;background:none;padding:0;margin:16px 0 0;border:0;border-radius:0}
   .row .btn{flex:0 0 auto}
   .result{width:auto;margin-left:auto;text-align:left}
 }
@@ -170,7 +197,70 @@ details[open]>summary::before{transform:rotate(90deg)}
     </button>
   </header>
 
+  <section class="card" id="profiles" hidden>
+    <div id="pmain">
+      <div class="label">Qui s'entraîne ?</div>
+      <div class="plist" id="plist"></div>
+      <p class="pstatus" id="pstatus"></p>
+      <div class="row2">
+        <button class="btn primary" id="pnew" type="button">Nouveau profil</button>
+        <button class="btn" id="pskip" type="button">Continuer sans profil</button>
+      </div>
+    </div>
+    <form id="pform" class="pform" hidden autocomplete="off">
+      <div class="label">Nouveau profil</div>
+      <div class="pgrid">
+        <div class="ctl"><label for="pfirst">Prénom</label><input type="text" id="pfirst" maxlength="40" autocomplete="given-name"></div>
+        <div class="ctl"><label for="plast">Nom</label><input type="text" id="plast" maxlength="40" autocomplete="family-name"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="pinit"> N'afficher que l'initiale de mon nom (ex. « Ben B. »)</label>
+      <label class="chk"><input type="checkbox" id="pusepin"> Protéger mon profil par un code</label>
+      <div class="ctl" id="ppinwrap" hidden><label for="ppin">Code (chiffres ou lettres, longueur libre)</label><input type="password" id="ppin" autocomplete="new-password"></div>
+      <div class="row2"><button class="btn primary" type="submit">Créer le profil</button><button class="btn" type="button" id="pcancel">Annuler</button></div>
+      <div class="selerr" id="perr"></div>
+    </form>
+    <form id="pinform" class="pform" hidden autocomplete="off">
+      <div class="label" id="pinlabel">Code</div>
+      <div class="ctl"><label for="pinentry">Entre ton code</label><input type="password" id="pinentry" autocomplete="current-password"></div>
+      <div class="row2"><button class="btn primary" type="submit">Ouvrir</button><button class="btn" type="button" id="pincancel">Annuler</button></div>
+      <div class="selerr" id="pinerr"></div>
+    </form>
+  </section>
+
+  <section class="card" id="progress" hidden>
+    <div class="exohead">
+      <button class="btn" id="progback" type="button">← Retour</button>
+      <span class="exoinfo" id="proginfo"></span>
+    </div>
+    <div class="stats" id="pstats"></div>
+    <div class="label" style="margin-top:16px">Verbes à revoir</div>
+    <div class="chips" id="preview"></div>
+    <div class="row2"><button class="btn primary" id="reviewbtn" type="button">Réviser mes erreurs</button></div>
+    <div class="label" style="margin-top:16px">Derniers tableaux</div>
+    <div class="tablewrap"><table class="phist" id="phist">
+      <thead><tr><th>Date</th><th>Catégories</th><th>Verbes justes</th></tr></thead><tbody></tbody>
+    </table></div>
+  </section>
+
   <div id="setup">
+  <section class="card profbar" id="profbar">
+    <span class="profname" id="profname"></span>
+    <div class="profbtns">
+      <button class="btn small" id="progbtn" type="button">Progression</button>
+      <button class="btn small" id="profedit" type="button">Modifier</button>
+      <button class="btn small" id="profswitch" type="button">Changer de profil</button>
+    </div>
+    <form id="peditform" class="pform" hidden autocomplete="off">
+      <label class="chk"><input type="checkbox" id="einit"> N'afficher que l'initiale de mon nom</label>
+      <div class="pgrid">
+        <div class="ctl" id="eoldwrap"><label for="eold">Code actuel</label><input type="password" id="eold" autocomplete="current-password"></div>
+        <div class="ctl"><label for="enew" id="enewlabel">Nouveau code (vide = aucun code)</label><input type="password" id="enew" autocomplete="new-password"></div>
+      </div>
+      <div class="row2"><button class="btn primary" type="submit">Enregistrer</button><button class="btn" type="button" id="ecancel">Annuler</button></div>
+      <div class="selerr" id="eerr"></div>
+      <div class="pstatus" id="eok"></div>
+    </form>
+  </section>
   <section class="card">
     <div class="controls">
       <div class="ctl">
@@ -389,7 +479,8 @@ const COLS=["Base verbale","Prétérit","Participe passé","Traduction"];
 
 // Historique des versions (la plus récente en premier)
 const CHANGELOG=[
-  {v:"2.4",d:"1 nov. 2026",items:["Bouton Historique des versions en haut à droite.","Choix des colonnes pouvant être données, à côté du bouton Générer (ou dessous sur petit écran)."]},
+  {v:"2.5",d:"29 nov. 2026",items:["Profils : liste des prénoms / noms au démarrage, création d'un profil (initiale du nom facultative, code de longueur libre facultatif), « Continuer sans profil ».","Progression enregistrée en ligne (Supabase) pour chaque profil : réussites et erreurs par verbe, derniers tableaux ; elle se retrouve sur n'importe quel appareil.","Page « Progression » : statistiques, verbes à revoir, bouton « Réviser mes erreurs », badge « à revoir » dans le tableau de référence.","Barre de profil sur les réglages : modifier l'initiale ou le code, changer de profil."]},
+  {v:"2.4",d:"1 nov. 2026",items:["Bouton Historique des versions en haut à droite, visible seulement sur la page de réglages ; la page d'historique a son propre titre.","Choix des colonnes pouvant être données, à côté du bouton Générer (ou dessous sur petit écran).","Téléphone : la barre Valider / Voir les réponses / Nouveau tableau masque entièrement les lignes qui défilent dessous."]},
   {v:"2.3",d:"31 oct. 2026",items:["Mise en page « mobile d'abord », tableau classique à partir de 760 px de large.","Page en pleine largeur ; sur grand écran, le texte et les éléments grandissent avec la fenêtre.","« Voir les réponses » affiche aussi ta réponse fausse, barrée.","« Masquer les prononciations » cache aussi le bouton 🔊.","Espaces, majuscules, accents et ordre des mots ne comptent plus ; virgule, barre, point-virgule ou « ou » acceptés entre plusieurs réponses.","Entrée dans « Nombre de lignes » génère le tableau ; lecture audio plus fiable sur iPhone et Android."]},
   {v:"2.2",d:"25–27 oct. 2026",items:["Version téléphone : chaque ligne devient une carte, barre de boutons collée en bas.","Chasse aux bugs : flèches des catégories, prononciations masquées partout, clavier numérique, plus d'autofocus sur tactile.","Fichier « standalone » autonome, utilisable hors de Claude, avec bandeau d'erreur de script."]},
   {v:"2.1",d:"17 oct. 2026",items:["8 catégories : Sport, Daily Routine / At Home, Movement, Shopping, Weather, Food, School, Conversation (113 verbes).","Sélection des catégories et des verbes, avec Tout cocher / Tout décocher par catégorie.","Page de réglages séparée du tableau, bouton Retour et Nouveau tableau.","La case donnée change de colonne d'une fois sur l'autre pour un même verbe, répartition équilibrée.","« Voir les réponses » verrouille les cases dévoilées et les compte fausses ; « Valider » ne montre plus les réponses, juste du rouge.","Prononciation affichée sous les réponses validées, bouton 🔊 à côté de chaque prononciation."]},
@@ -467,6 +558,189 @@ function buildCols(){
 }
 buildCols();
 
+// ===== Profils et progression en ligne (Supabase) =====
+const SB_URL="https://lknelmxwkfrkkasdnelg.supabase.co";
+const SB_KEY="sb_publishable_AZWENyP1YrBlyrGJaIZKyQ_Z3rwQQjO";
+async function sb(path,opts={}){
+  const r=await fetch(SB_URL+"/rest/v1/"+path,{...opts,headers:{apikey:SB_KEY,"Content-Type":"application/json",...(opts.headers||{})}});
+  const t=await r.text();
+  if(!r.ok){let m=t;try{m=JSON.parse(t).message||t;}catch(e){}const err=new Error(m);err.status=r.status;throw err;}
+  return t?JSON.parse(t):null;
+}
+const rpc=(fn,args)=>sb("rpc/"+fn,{method:"POST",body:JSON.stringify(args)});
+const displayName=p=>p.show_initial?`${p.first_name} ${p.last_name.trim()[0].toUpperCase()}.`:`${p.first_name} ${p.last_name}`;
+
+let profile=null;           // {id, first_name, last_name, show_initial, has_pin}
+let progress={verbs:{},history:[]};
+try{profile=JSON.parse(localStorage.getItem("vi-profile")||"null");}catch(e){}
+function saveProfileLocal(){try{if(profile)localStorage.setItem("vi-profile",JSON.stringify(profile));else localStorage.removeItem("vi-profile");}catch(e){}}
+function emptyProgress(){return {verbs:{},history:[]};}
+function loadProgressLocal(){if(!profile)return emptyProgress();try{const d=JSON.parse(localStorage.getItem("vi-progress-"+profile.id)||"null");if(d&&d.verbs)return d;}catch(e){}return emptyProgress();}
+function saveProgressLocal(){if(!profile)return;try{localStorage.setItem("vi-progress-"+profile.id,JSON.stringify(progress));}catch(e){}}
+
+let saveTimer=null,syncState="";
+function setSync(msg){syncState=msg;renderProfbar();}
+function scheduleSave(){
+  saveProgressLocal();
+  if(!profile)return;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    try{
+      await sb("progress",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({profile_id:profile.id,data:progress})});
+      setSync("");
+    }catch(e){setSync("hors ligne : progression gardée sur cet appareil, elle sera envoyée à la prochaine validation");}
+  },800);
+}
+async function loadProgress(){
+  progress=loadProgressLocal();renderRefBadges();
+  if(!profile)return;
+  try{
+    const rows=await sb(`progress?profile_id=eq.${profile.id}&select=data,updated_at`);
+    if(rows&&rows[0]&&rows[0].data&&rows[0].data.verbs){
+      const remote=rows[0].data;
+      // on garde la version la plus fournie (au cas où une validation hors ligne n'ait pas encore été envoyée)
+      const count=d=>Object.values(d.verbs||{}).reduce((a,v)=>a+(v.ok||0)+(v.bad||0),0);
+      if(count(remote)>=count(progress))progress=remote;else scheduleSave();
+      saveProgressLocal();
+    }else if(count(progress)>0){scheduleSave();}
+    setSync("");
+  }catch(e){setSync("hors ligne : progression lue depuis cet appareil");}
+  renderRefBadges();
+}
+function count(d){return Object.values(d.verbs||{}).reduce((a,v)=>a+(v.ok||0)+(v.bad||0),0);}
+
+// --- barre de profil sur la page de réglages
+function renderProfbar(){
+  const n=$("profname");
+  if(profile){n.innerHTML="";n.appendChild(document.createTextNode("Profil : "+displayName(profile)));
+    if(syncState){const m=document.createElement("span");m.className="muted";m.textContent=" · "+syncState;n.appendChild(m);}
+    $("profedit").hidden=false;$("progbtn").hidden=false;$("profswitch").textContent="Changer de profil";}
+  else{n.innerHTML="";n.appendChild(document.createTextNode("Sans profil"));const m=document.createElement("span");m.className="muted";m.textContent=" · la progression n'est pas enregistrée";n.appendChild(m);
+    $("profedit").hidden=true;$("progbtn").hidden=true;$("profswitch").textContent="Choisir un profil";$("peditform").hidden=true;}
+}
+$("profswitch").addEventListener("click",()=>{openProfiles();});
+$("profedit").addEventListener("click",()=>{
+  const f=$("peditform");f.hidden=!f.hidden;if(f.hidden)return;
+  $("einit").checked=!!profile.show_initial;$("eoldwrap").hidden=!profile.has_pin;$("eold").value="";$("enew").value="";$("eerr").textContent="";$("eok").textContent="";
+  $("enewlabel").textContent=profile.has_pin?"Nouveau code (vide = supprimer le code)":"Code (vide = aucun code)";
+});
+$("ecancel").addEventListener("click",()=>{$("peditform").hidden=true;});
+$("peditform").addEventListener("submit",async e=>{
+  e.preventDefault();$("eerr").textContent="";$("eok").textContent="";
+  try{
+    const si=$("einit").checked;
+    if(si!==!!profile.show_initial){await sb(`profiles?id=eq.${profile.id}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({show_initial:si})});profile.show_initial=si;}
+    const old=$("eold").value,nw=$("enew").value;
+    if(profile.has_pin||nw){
+      const ok=await rpc("set_pin",{p_id:profile.id,p_old:profile.has_pin?old:null,p_new:nw});
+      if(!ok){$("eerr").textContent="Code actuel incorrect.";return;}
+      profile.has_pin=!!nw;
+    }
+    saveProfileLocal();renderProfbar();$("eok").textContent="Profil mis à jour.";
+    setTimeout(()=>{$("peditform").hidden=true;},900);
+  }catch(err){$("eerr").textContent="Impossible d'enregistrer ("+err.message+").";}
+});
+
+// --- page de choix du profil
+let pendingProfile=null;
+async function openProfiles(){
+  showPage("profiles");$("pform").hidden=true;$("pinform").hidden=true;$("pmain").hidden=false;
+  const l=$("plist");l.innerHTML="";$("pstatus").textContent="Chargement de la liste…";
+  try{
+    const list=await sb("profiles_list?select=*&order=first_name.asc,last_name.asc");
+    $("pstatus").textContent=list.length?"":"Aucun profil pour l'instant : crée le tien.";
+    list.forEach(p=>{
+      const b=document.createElement("button");b.type="button";b.className="pbtn";
+      b.appendChild(document.createTextNode(displayName(p)));
+      if(p.has_pin){const k=document.createElement("span");k.className="lock";k.textContent="🔒";k.title="Protégé par un code";b.appendChild(k);}
+      b.addEventListener("click",()=>pickProfile(p));
+      l.appendChild(b);
+    });
+  }catch(e){$("pstatus").textContent="Liste indisponible (pas de connexion ?). Tu peux continuer sans profil.";}
+}
+function activate(p){
+  profile={id:p.id,first_name:p.first_name,last_name:p.last_name,show_initial:!!p.show_initial,has_pin:!!p.has_pin};
+  saveProfileLocal();renderProfbar();showPage("setup");loadProgress();
+}
+function pickProfile(p){
+  if(!p.has_pin){activate(p);return;}
+  pendingProfile=p;$("pmain").hidden=true;$("pinform").hidden=false;$("pinerr").textContent="";$("pinentry").value="";
+  $("pinlabel").textContent="Code de "+displayName(p);$("pinentry").focus();
+}
+$("pincancel").addEventListener("click",()=>{$("pinform").hidden=true;$("pmain").hidden=false;});
+$("pinform").addEventListener("submit",async e=>{
+  e.preventDefault();$("pinerr").textContent="";
+  try{const ok=await rpc("verify_pin",{p_id:pendingProfile.id,p_pin:$("pinentry").value});
+    if(ok)activate(pendingProfile);else{$("pinerr").textContent="Code incorrect.";$("pinentry").select();}
+  }catch(err){$("pinerr").textContent="Vérification impossible ("+err.message+").";}
+});
+$("pnew").addEventListener("click",()=>{$("pmain").hidden=true;$("pform").hidden=false;$("perr").textContent="";$("pfirst").value="";$("plast").value="";$("pinit").checked=false;$("pusepin").checked=false;$("ppinwrap").hidden=true;$("ppin").value="";$("pfirst").focus();});
+$("pcancel").addEventListener("click",()=>{$("pform").hidden=true;$("pmain").hidden=false;});
+$("pusepin").addEventListener("change",()=>{$("ppinwrap").hidden=!$("pusepin").checked;if($("pusepin").checked)$("ppin").focus();});
+$("pskip").addEventListener("click",()=>{profile=null;saveProfileLocal();progress=emptyProgress();renderProfbar();renderRefBadges();showPage("setup");});
+$("pform").addEventListener("submit",async e=>{
+  e.preventDefault();$("perr").textContent="";
+  const first=$("pfirst").value.trim(),last=$("plast").value.trim(),pin=$("pusepin").checked?$("ppin").value:"";
+  if(!first||!last){$("perr").textContent="Prénom et nom sont obligatoires.";return;}
+  if($("pusepin").checked&&!pin){$("perr").textContent="Entre un code, ou décoche la protection.";return;}
+  try{
+    const res=await sb("profiles?select=id,first_name,last_name,show_initial",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({first_name:first,last_name:last,show_initial:$("pinit").checked})});
+    const p=res[0];p.has_pin=false;
+    if(pin){const ok=await rpc("set_pin",{p_id:p.id,p_old:null,p_new:pin});p.has_pin=!!ok;}
+    activate(p);
+  }catch(err){
+    $("perr").textContent=err.status===409?"Un profil existe déjà avec ce prénom et ce nom.":"Création impossible ("+err.message+").";
+  }
+});
+
+// --- suivi des réponses
+function noteAnswer(key,ok){
+  const v=progress.verbs[key]||(progress.verbs[key]={ok:0,bad:0});
+  if(ok)v.ok++;else v.bad++;v.last=ok?"ok":"bad";v.t=Date.now();
+}
+let tableId=null,tableMeta=null;
+function noteTable(good,total){
+  if(!tableId||!total)return;
+  let h=progress.history.find(x=>x.id===tableId);
+  if(!h){h={id:tableId,d:Date.now(),cats:tableMeta.cats,n:tableMeta.n};progress.history.push(h);}
+  h.good=good;h.total=total;
+  if(progress.history.length>60)progress.history=progress.history.slice(-60);
+}
+// à revoir : raté la dernière fois, ou autant d'échecs que de réussites
+const toReview=()=>VERBS.filter(v=>{const s=progress.verbs[v.key];return s&&s.bad>0&&(s.last==="bad"||s.bad>=s.ok);});
+const mastered=()=>VERBS.filter(v=>{const s=progress.verbs[v.key];return s&&s.ok>=3&&s.last==="ok";});
+function renderRefBadges(){
+  document.querySelectorAll("#reftable .toreview").forEach(e=>e.remove());
+  if(!profile)return;
+  const bad=new Set(toReview().map(v=>v.key));
+  document.querySelectorAll("#reftable tr[data-key]").forEach(tr=>{if(bad.has(tr.dataset.key)){const b=document.createElement("span");b.className="toreview";b.textContent="à revoir";tr.firstChild.appendChild(b);}});
+}
+
+// --- page Progression
+function renderProgress(){
+  const vs=Object.values(progress.verbs);
+  const ok=vs.reduce((a,v)=>a+v.ok,0),bad=vs.reduce((a,v)=>a+v.bad,0),tot=ok+bad;
+  const tiles=[[progress.history.length,"tableaux faits"],[tot,"verbes travaillés"],[tot?Math.round(ok/tot*100)+" %":"–","de réussite"],[mastered().length+" / "+VERBS.length,"verbes maîtrisés"]];
+  const st=$("pstats");st.innerHTML="";
+  tiles.forEach(([v,l])=>{const d=document.createElement("div");d.className="stat";const b=document.createElement("b");b.textContent=v;const sp=document.createElement("span");sp.textContent=l;d.appendChild(b);d.appendChild(sp);st.appendChild(d);});
+  $("proginfo").textContent=profile?displayName(profile):"";
+  const rv=toReview();const c=$("preview");c.innerHTML="";
+  if(!rv.length){const m=document.createElement("span");m.className="muted";m.textContent=tot?"Aucun verbe à revoir, bravo !":"Fais un premier tableau pour commencer le suivi.";c.appendChild(m);}
+  rv.forEach(v=>{const s=document.createElement("span");s.className="chip";s.textContent=v.cells[0];s.title=`${progress.verbs[v.key].bad} erreur(s), ${progress.verbs[v.key].ok} réussite(s)`;c.appendChild(s);});
+  $("reviewbtn").disabled=!rv.length;
+  const tb=$("phist").querySelector("tbody");tb.innerHTML="";
+  [...progress.history].sort((a,b)=>b.d-a.d).slice(0,30).forEach(h=>{
+    const tr=document.createElement("tr");
+    const d=new Date(h.d);
+    [d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),h.cats.join(", "),`${h.good} / ${h.total}`].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.appendChild(td);});
+    tb.appendChild(tr);
+  });
+  if(!progress.history.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=3;td.textContent="Aucun tableau enregistré pour l'instant.";td.style.color="var(--muted)";tr.appendChild(td);tb.appendChild(tr);}
+}
+$("progbtn").addEventListener("click",()=>{renderProgress();showPage("progress");});
+$("progback").addEventListener("click",()=>showPage("setup"));
+$("reviewbtn").addEventListener("click",()=>generate(toReview()));
+
 // Sélection des verbes
 let selCats=new Set(CATEGORIES.map(c=>c.name));
 let selected=new Set(VERBS.map(v=>v.key));
@@ -533,11 +807,14 @@ $("selall").addEventListener("click",()=>setAll(true));
 $("selnone").addEventListener("click",()=>setAll(false));
 buildSel();
 
-function generate(){
-  const avail=activeVerbs();
+function generate(forcePool){
+  const review=Array.isArray(forcePool)&&forcePool.length>0;
+  const avail=review?forcePool:activeVerbs();
   if(!avail.length){updateSelCount();$("seldetails").open=true;return;}
-  const n=Math.min(avail.length,Math.max(1,parseInt($("n").value)||10));$("n").value=n;
+  const n=review?avail.length:Math.min(avail.length,Math.max(1,parseInt($("n").value)||10));if(!review)$("n").value=n;
   const pool=[...avail].sort(()=>Math.random()-.5).slice(0,n);
+  tableId=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  tableMeta={n,cats:review?["Révision des erreurs"]:[...new Set(pool.map(v=>v.cat))]};
   const tb=$("grid").querySelector("tbody");tb.innerHTML="";rows=[];
   $("result").textContent="";$("result").className="result";
   // Colonne donnée : jamais la même que la dernière fois pour ce verbe, et répartition équilibrée sur le tableau
@@ -571,7 +848,7 @@ function generate(){
     tb.appendChild(tr);rows.push({verb,given,inputs});
   });
   try{localStorage.setItem("vi-lastgiven",JSON.stringify(lastGiven));}catch(e){}
-  $("exoinfo").textContent=`${n} ligne${n>1?"s":""} · ${[...new Set(pool.map(v=>v.cat))].join(", ")}`;
+  $("exoinfo").textContent=`${n} ligne${n>1?"s":""} · ${tableMeta.cats.join(", ")}`;
   showPage("exo");
   const all=document.querySelectorAll("#grid input");if(all.length)all[all.length-1].enterKeyHint="done";
   const touch=window.matchMedia&&matchMedia("(pointer:coarse)").matches;
@@ -591,8 +868,18 @@ function check(reveal){
     const ok=accept(exp,inp.value);
     if(ok){good++;inp.className="ok";showIpa();}
     else{inp.className="bad";corr.textContent="";}
+    // une case est « jouée » à sa première validation non vide, ou quand elle est dévoilée
+    if(!inp.dataset.counted&&(inp.value.trim()||reveal)){inp.dataset.counted="1";inp.dataset.first=ok?"ok":"bad";}
     if(reveal&&!ok){const wrong=inp.value.trim();inp.dataset.wrong=wrong;inp.value=exp;inp.className="bad";inp.disabled=true;showIpa(wrong);}
   }));
+  // progression : un verbe compte une fois par tableau, réussi seulement si ses trois cases étaient justes du premier coup
+  let cg=0,ct=0;
+  rows.forEach(row=>{
+    const ins=row.inputs.filter(Boolean);
+    if(!row.counted&&ins.every(i=>i.dataset.counted)){row.counted=true;row.ok=ins.every(i=>i.dataset.first==="ok");noteAnswer(row.verb.key,row.ok);}
+    if(row.counted){ct++;if(row.ok)cg++;}
+  });
+  noteTable(cg,ct);scheduleSave();
   const r=$("result");
   r.textContent=total?`${good} / ${total} ${total>1?"bonnes réponses":"bonne réponse"}`:"";
   r.className="result "+(good===total?"ok":"bad");
@@ -604,11 +891,14 @@ $("n").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("
 $("regen").addEventListener("click",generate);
 $("back").addEventListener("click",()=>showPage("setup"));
 // Le bouton Historique n'apparaît que sur la page de réglages
-const TITLES={setup:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],exo:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],history:["Historique des versions","Les modifications apportées à la page, de la plus récente à la première."]};
-function showPage(id){["setup","exo","history"].forEach(x=>$(x).hidden=x!==id);$("histbtn").hidden=id!=="setup";$("pagetitle").textContent=TITLES[id][0];$("pagesub").textContent=TITLES[id][1];window.scrollTo({top:0});}
+const TITLES={profiles:["Verbes irréguliers","Choisis ton profil pour retrouver ta progression, ou continue sans."],progress:["Ma progression","Réussites, erreurs et derniers tableaux de ce profil."],setup:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],exo:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],history:["Historique des versions","Les modifications apportées à la page, de la plus récente à la première."]};
+function showPage(id){["setup","exo","history","profiles","progress"].forEach(x=>$(x).hidden=x!==id);$("histbtn").hidden=id!=="setup";$("pagetitle").textContent=TITLES[id][0];$("pagesub").textContent=TITLES[id][1];window.scrollTo({top:0});}
 $("histbtn").addEventListener("click",()=>showPage("history"));
 $("histback").addEventListener("click",()=>showPage("setup"));
 buildHistory();
+// Démarrage : page des profils si aucun n'est choisi
+renderProfbar();
+if(profile){showPage("setup");loadProgress();}else{openProfiles();}
 function applyIpa(){document.body.classList.toggle("noipa",$("noipa").checked);try{localStorage.setItem("vi-noipa",$("noipa").checked?"1":"0");}catch(e){}}
 try{$("noipa").checked=localStorage.getItem("vi-noipa")==="1";}catch(e){}
 applyIpa();
@@ -629,7 +919,7 @@ $("grid").addEventListener("input",e=>{if(e.target.tagName==="INPUT"){e.target.c
 const rtb=$("reftable").querySelector("tbody");
 VERBS.forEach((v,idx)=>{
   if(idx===0||VERBS[idx-1].cat!==v.cat){const h=document.createElement("tr");h.className="cathead";h.innerHTML=`<td colspan="4"></td>`;h.firstChild.textContent=v.cat;rtb.appendChild(h);}
-  const tr=document.createElement("tr");
+  const tr=document.createElement("tr");tr.dataset.key=v.key;
   v.cells.forEach((c,i)=>{const td=document.createElement("td");td.textContent=c;
     if(v.ipa[i]){const it=document.createElement("i");it.textContent=" "+v.ipa[i];td.appendChild(it);td.appendChild(sayBtn(c));}
     tr.appendChild(td);});
