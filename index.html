@@ -45,6 +45,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,2.4em,56px);m
 .pstatus{color:var(--muted);font-size:.95em;margin:10px 0 0;min-height:1.2em}
 .row2{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .pform{display:grid;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.pform input::placeholder{color:var(--muted);opacity:.7}
 .pform input[type=text],.pform input[type=password]{font:inherit;font-size:1.05em;width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
 .pw{position:relative}
 .pw input{padding-right:48px!important}
@@ -150,6 +151,10 @@ td .wrong{color:var(--bad);font-size:.88em;text-decoration:line-through;text-dec
 .hintsm{color:var(--muted);font-weight:400;font-size:.85em}
 .colsel .catgrid{margin-top:0}
 .selerr:empty{display:none}
+.errcopy{margin-left:6px;vertical-align:middle;font-weight:600}
+.errlog{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.errlog pre{white-space:pre-wrap;word-break:break-word;font-size:.8em;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:260px;overflow:auto;margin:8px 0 0}
+.errlog .muted{color:var(--muted);font-size:.95em}
 .exohead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
 .exoinfo{color:var(--muted);font-size:.95em}
 .ipachk{flex:1 1 100%;padding-bottom:0;min-height:44px}
@@ -224,10 +229,10 @@ details[open]>summary::before{transform:rotate(90deg)}
     <form id="pform" class="pform" hidden autocomplete="off">
       <div class="label">Nouveau profil</div>
       <div class="pgrid">
-        <div class="ctl"><label for="pfirst">Prénom</label><input type="text" id="pfirst" maxlength="40" autocomplete="given-name"></div>
-        <div class="ctl"><label for="plast">Nom</label><input type="text" id="plast" maxlength="40" autocomplete="family-name"></div>
+        <div class="ctl"><label for="pfirst">Prénom</label><input type="text" id="pfirst" maxlength="40" autocomplete="given-name" placeholder="Marie"></div>
+        <div class="ctl"><label for="plast">Nom</label><input type="text" id="plast" maxlength="40" autocomplete="family-name" placeholder="Dupont"></div>
       </div>
-      <label class="chk"><input type="checkbox" id="pinit"> N'afficher que l'initiale de mon nom (ex. « Marie D. »)</label>
+      <label class="chk"><input type="checkbox" id="pinit"> N'afficher que l'initiale de mon nom <span class="hintsm" id="pinitex">(ex. « Marie D. »)</span></label>
       <label class="chk"><input type="checkbox" id="pusepin"> Protéger mon profil par un code</label>
       <div class="ctl" id="ppinwrap" hidden><label for="ppin">Code (chiffres ou lettres, longueur libre)</label><div class="pw"><input type="password" id="ppin" autocomplete="new-password"><button type="button" class="eye" aria-label="Afficher le code" title="Afficher le code"></button></div></div>
       <div class="row2"><button class="btn primary" type="submit">Créer le profil</button><button class="btn" type="button" id="pcancel">Annuler</button></div>
@@ -346,6 +351,12 @@ details[open]>summary::before{transform:rotate(90deg)}
       <button class="btn" id="histback">← Retour</button>
     </div>
     <ol class="hist" id="histlist"></ol>
+    <div class="errlog">
+      <div class="label">Journal des erreurs (sur cet appareil)</div>
+      <p class="muted" id="errlogtxt"></p>
+      <pre id="errlogpre" hidden></pre>
+      <div class="row2"><button class="btn small" id="errlogcopy" type="button">Copier le journal</button><button class="btn small" id="errlogclear" type="button">Vider</button></div>
+    </div>
   </section>
 
   <section class="card" id="exo" hidden>
@@ -372,7 +383,9 @@ details[open]>summary::before{transform:rotate(90deg)}
 
 <script>
 // Affiche toute erreur de script en bas de page (utile hors de la plateforme Claude)
-window.addEventListener("error",function(e){var d=document.getElementById("jserr");if(!d){d=document.createElement("div");d.id="jserr";d.style.cssText="position:fixed;left:0;right:0;bottom:0;background:#b4423b;color:#fff;padding:10px 16px;font:14px system-ui,sans-serif;z-index:99";document.body.appendChild(d);}d.textContent="Erreur de script : "+(e.message||e.type);});
+function jsBanner(txt){var d=document.getElementById("jserr");if(!d){d=document.createElement("div");d.id="jserr";d.style.cssText="position:fixed;left:0;right:0;bottom:0;background:#b4423b;color:#fff;padding:10px 16px;font:14px system-ui,sans-serif;z-index:99;display:flex;gap:10px;align-items:center;flex-wrap:wrap";var s=document.createElement("span");s.id="jserrtxt";s.style.flex="1 1 auto";d.appendChild(s);var c=document.createElement("button");c.textContent="Copier";c.style.cssText="font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #fff;background:none;color:#fff;cursor:pointer";c.onclick=function(){try{navigator.clipboard.writeText(document.getElementById("jserrtxt").textContent);c.textContent="Copié !";}catch(e){}};d.appendChild(c);var x=document.createElement("button");x.textContent="✕";x.setAttribute("aria-label","Fermer");x.style.cssText="font:inherit;padding:4px 10px;border-radius:6px;border:0;background:none;color:#fff;cursor:pointer";x.onclick=function(){d.remove();};d.appendChild(x);document.body.appendChild(d);}document.getElementById("jserrtxt").textContent=txt;}
+window.addEventListener("error",function(e){jsBanner("[E-90] Erreur de script — "+(e.message||e.type)+(e.lineno?" (ligne "+e.lineno+")":"")+" — "+new Date().toISOString());});
+window.addEventListener("unhandledrejection",function(e){var r=e.reason||{};jsBanner("[E-91] Erreur inattendue — "+(r.message||String(r))+" — "+new Date().toISOString());});
 </script>
 <script>
 const SPORT=[
@@ -522,8 +535,10 @@ const COLS=["Base verbale","Prétérit","Participe passé","Traduction"];
 
 // Historique des versions (la plus récente en premier)
 const CHANGELOG=[
+  {v:"2.6.2",d:"13 déc. 2026",items:["Messages d'erreur explicites avec un code (E-01 pas de connexion, E-03 serveur injoignable / projet en pause, E-12 script SQL incomplet, etc.) et un bouton « Copier le détail » pour les signaler.","Journal des 20 dernières erreurs dans la page Historique, avec « Copier le journal ».","Appels au serveur limités à 15 secondes au lieu d'attendre indéfiniment."]},
   {v:"2.6",d:"3 déc. 2026",items:["Tableau en cours sauvegardé sur l'appareil : au retour sur les réglages, « Reprendre » ou « Abandonner ».","Page Progression : série en cours et meilleure série, courbe des 20 derniers tableaux, statistiques par catégorie.","Remise à zéro de la progression (confirmation, code si défini).","Suppression d'un profil depuis « Modifier » (confirmation, code si défini)."]},
-  {v:"2.5",d:"29 nov. 2026",items:["Profils : liste des prénoms / noms au démarrage, création d'un profil (initiale du nom facultative, code de longueur libre facultatif), « Continuer sans profil ».","Progression enregistrée en ligne (Supabase) pour chaque profil : réussites et erreurs par verbe, derniers tableaux ; elle se retrouve sur n'importe quel appareil.","Page « Progression » : statistiques, verbes à revoir, bouton « Réviser mes erreurs », badge « à revoir » dans le tableau de référence.","Barre de profil sur les réglages : modifier l'initiale ou le code, changer de profil.","Œil pour afficher ou masquer le code pendant la saisie."]},
+  {v:"2.5",d:"29 nov. 2026",items:["Profils : liste des prénoms / noms au démarrage, création d'un profil (initiale du nom facultative, code de longueur libre facultatif), « Continuer sans profil ».","Progression enregistrée en ligne (Supabase) pour chaque profil : réussites et erreurs par verbe, derniers tableaux ; elle se retrouve sur n'importe quel appareil.","Page « Progression » : statistiques, verbes à revoir, bouton « Réviser mes erreurs », badge « à revoir » dans le tableau de référence.","Barre de profil sur les réglages : modifier l'initiale ou le code, changer de profil.","Œil pour afficher ou masquer le code pendant la saisie.","Formulaire de profil : exemples en gris dans les champs, et l'exemple d'initiale suit ce qu'on tape."]},
+  {v:"2.6.1",d:"5 déc. 2026",items:["Progression : fusion propre entre l'appareil et le serveur (plus de perte si on a joué hors ligne sur un appareil et en ligne sur un autre).","Le profil est rafraîchi à l'ouverture (code ou initiale changés ailleurs, profil supprimé).","Reprise d'un tableau : les cases non validées ne sont plus comptées à la reprise ; la bannière n'apparaît que s'il y a quelque chose à reprendre.","Courbe de progression lisible sur tous les navigateurs ; divers correctifs (profil changé pendant une sauvegarde, code non enregistré à la création)."]},
   {v:"2.4",d:"1 nov. 2026",items:["Bouton Historique des versions en haut à droite, visible seulement sur la page de réglages ; la page d'historique a son propre titre.","Choix des colonnes pouvant être données, à côté du bouton Générer (ou dessous sur petit écran).","Téléphone : la barre Valider / Voir les réponses / Nouveau tableau masque entièrement les lignes qui défilent dessous."]},
   {v:"2.3",d:"31 oct. 2026",items:["Mise en page « mobile d'abord », tableau classique à partir de 760 px de large.","Page en pleine largeur ; sur grand écran, le texte et les éléments grandissent avec la fenêtre.","« Voir les réponses » affiche aussi ta réponse fausse, barrée.","« Masquer les prononciations » cache aussi le bouton 🔊.","Espaces, majuscules, accents et ordre des mots ne comptent plus ; virgule, barre, point-virgule ou « ou » acceptés entre plusieurs réponses.","Entrée dans « Nombre de lignes » génère le tableau ; lecture audio plus fiable sur iPhone et Android."]},
   {v:"2.2",d:"25–27 oct. 2026",items:["Version téléphone : chaque ligne devient une carte, barre de boutons collée en bas.","Chasse aux bugs : flèches des catégories, prononciations masquées partout, clavier numérique, plus d'autofocus sur tactile.","Fichier « standalone » autonome, utilisable hors de Claude, avec bandeau d'erreur de script."]},
@@ -605,11 +620,49 @@ buildCols();
 // ===== Profils et progression en ligne (Supabase) =====
 const SB_URL="https://lknelmxwkfrkkasdnelg.supabase.co";
 const SB_KEY="sb_publishable_AZWENyP1YrBlyrGJaIZKyQ_Z3rwQQjO";
+// Chaque erreur porte un code court (E-xx) et une explication en français ; le détail technique est gardé pour le signaler.
+const APP_VERSION="2.6.2";
+function mkErr(code,msg,detail,status){const e=new Error(msg);e.code=code;e.detail=detail||"";e.status=status||0;return e;}
 async function sb(path,opts={}){
-  const r=await fetch(SB_URL+"/rest/v1/"+path,{...opts,headers:{apikey:SB_KEY,"Content-Type":"application/json",...(opts.headers||{})}});
+  let r;
+  try{
+    const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),15000);
+    r=await fetch(SB_URL+"/rest/v1/"+path,{...opts,signal:ctrl.signal,headers:{apikey:SB_KEY,"Content-Type":"application/json",...(opts.headers||{})}});
+    clearTimeout(to);
+  }catch(e){
+    if(e.name==="AbortError")throw mkErr("E-02","Le serveur ne répond pas (délai dépassé).",String(e));
+    if(!navigator.onLine)throw mkErr("E-01","Pas de connexion internet.",String(e));
+    throw mkErr("E-03","Impossible de joindre le serveur. Le projet Supabase est peut-être en pause, ou un bloqueur empêche l'appel.",String(e));
+  }
   const t=await r.text();
-  if(!r.ok){let m=t;try{m=JSON.parse(t).message||t;}catch(e){}const err=new Error(m);err.status=r.status;throw err;}
-  return t?JSON.parse(t):null;
+  if(!r.ok){
+    let m=t,code="E-10";try{const j=JSON.parse(t);m=j.message||j.hint||t;if(j.code)code="E-10/"+j.code;}catch(e){}
+    if(r.status===401||r.status===403)throw mkErr("E-11","Accès refusé par le serveur (clé ou règles d'accès).",m,r.status);
+    if(r.status===404)throw mkErr("E-12","Table ou fonction introuvable côté serveur : le script SQL n'a sans doute pas été lancé en entier.",m+" ["+path.split("?")[0]+"]",r.status);
+    if(r.status===409)throw mkErr("E-13","Doublon : cet enregistrement existe déjà.",m,r.status);
+    if(r.status>=500)throw mkErr("E-14","Erreur interne du serveur.",m,r.status);
+    throw mkErr(code,"Le serveur a refusé la requête.",m+" (HTTP "+r.status+")",r.status);
+  }
+  try{return t?JSON.parse(t):null;}catch(e){throw mkErr("E-15","Réponse illisible du serveur.",t.slice(0,200));}
+}
+// Texte complet à copier pour le signaler
+function errText(where,err){
+  const code=err.code||"E-00";
+  const line=`${code} · ${err.message||String(err)}`;
+  const det=`[${code}] ${where} — ${err.message||String(err)}${err.detail?" — "+err.detail:""} — v${APP_VERSION} — ${navigator.userAgent.replace(/\(.*?\)/g,"").trim().slice(0,60)} — ${new Date().toISOString()}`;
+  return {line,det};
+}
+// Affiche une erreur dans une zone : message clair + bouton « Copier le détail »
+function showErr(el,where,err){
+  el=typeof el==="string"?$(el):el;
+  const {line,det}=errText(where,err);
+  el.innerHTML="";
+  el.appendChild(document.createTextNode(line+" "));
+  const b=document.createElement("button");b.type="button";b.className="btn tiny errcopy";b.textContent="Copier le détail";
+  b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(det);b.textContent="Copié !";}catch(e){prompt("Copie ce texte :",det);}setTimeout(()=>{b.textContent="Copier le détail";},1500);});
+  el.appendChild(b);
+  try{const log=JSON.parse(localStorage.getItem("vi-errlog")||"[]");log.push(det);localStorage.setItem("vi-errlog",JSON.stringify(log.slice(-20)));}catch(e){}
+  console.error(det);
 }
 const rpc=(fn,args)=>sb("rpc/"+fn,{method:"POST",body:JSON.stringify(args)});
 const displayName=p=>p.show_initial?`${p.first_name} ${p.last_name.trim()[0].toUpperCase()}.`:`${p.first_name} ${p.last_name}`;
@@ -623,32 +676,50 @@ function loadProgressLocal(){if(!profile)return emptyProgress();try{const d=JSON
 function saveProgressLocal(){if(!profile)return;try{localStorage.setItem("vi-progress-"+profile.id,JSON.stringify(progress));}catch(e){}}
 
 let saveTimer=null,syncState="";
-function setSync(msg){syncState=msg;renderProfbar();}
+let syncErr=null;
+function setSync(msg,err){syncState=msg;syncErr=err||null;renderProfbar();if(err){try{const log=JSON.parse(localStorage.getItem("vi-errlog")||"[]");log.push(errText("sauvegarde de la progression",err).det);localStorage.setItem("vi-errlog",JSON.stringify(log.slice(-20)));}catch(e){}}}
 function scheduleSave(){
   saveProgressLocal();
   if(!profile)return;
   clearTimeout(saveTimer);
+  const id=profile.id;
   saveTimer=setTimeout(async()=>{
+    if(!profile||profile.id!==id)return; // le profil a changé entre-temps
     try{
-      await sb("progress",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({profile_id:profile.id,data:progress})});
+      await sb("progress",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({profile_id:id,data:progress})});
       setSync("");
-    }catch(e){setSync("hors ligne : progression gardée sur cet appareil, elle sera envoyée à la prochaine validation");}
+    }catch(e){setSync((e.code||"E-00")+" · progression gardée sur cet appareil, elle sera envoyée à la prochaine validation",e);}
   },800);
 }
+// fusion de deux progressions (appareil / serveur) : par verbe on garde la plus avancée, les tableaux sont réunis
+function mergeProgress(a,b){
+  const out=emptyProgress();
+  const keys=new Set([...Object.keys(a.verbs||{}),...Object.keys(b.verbs||{})]);
+  keys.forEach(k=>{const x=a.verbs[k],y=b.verbs[k];if(!x)out.verbs[k]=y;else if(!y)out.verbs[k]=x;else out.verbs[k]=((x.ok+x.bad)>(y.ok+y.bad)||((x.ok+x.bad)===(y.ok+y.bad)&&(x.t||0)>=(y.t||0)))?x:y;});
+  const byId={};[...(a.history||[]),...(b.history||[])].forEach(h=>{if(!byId[h.id]||(h.good||0)+(h.total||0)>=(byId[h.id].good||0)+(byId[h.id].total||0))byId[h.id]=h;});
+  out.history=Object.values(byId).sort((x,y)=>x.d-y.d).slice(-60);
+  const newer=(lastT(a)>=lastT(b))?a:b;out.streak=newer.streak||0;out.best=Math.max(a.best||0,b.best||0);
+  return out;
+}
+function lastT(d){return Object.values(d.verbs||{}).reduce((m,v)=>Math.max(m,v.t||0),0);}
+function sameProgress(a,b){return JSON.stringify(a)===JSON.stringify(b);}
 async function loadProgress(){
   progress=loadProgressLocal();renderRefBadges();
   if(!profile)return;
+  const id=profile.id;
   try{
-    const rows=await sb(`progress?profile_id=eq.${profile.id}&select=data,updated_at`);
-    if(rows&&rows[0]&&rows[0].data&&rows[0].data.verbs){
-      const remote=rows[0].data;
-      // on garde la version la plus fournie (au cas où une validation hors ligne n'ait pas encore été envoyée)
-      const count=d=>Object.values(d.verbs||{}).reduce((a,v)=>a+(v.ok||0)+(v.bad||0),0);
-      if(count(remote)>=count(progress))progress=remote;else scheduleSave();
-      saveProgressLocal();
-    }else if(count(progress)>0){scheduleSave();}
+    // le profil a pu être modifié ou supprimé depuis un autre appareil
+    const pl=await sb(`profiles_list?id=eq.${id}&select=*`);
+    if(!pl.length){profile=null;saveProfileLocal();progress=emptyProgress();renderProfbar();renderRefBadges();openProfiles("Ce profil n'existe plus : choisis-en un autre ou crée-le à nouveau.");return;}
+    profile={id,first_name:pl[0].first_name,last_name:pl[0].last_name,show_initial:!!pl[0].show_initial,has_pin:!!pl[0].has_pin};saveProfileLocal();renderProfbar();
+    const rows=await sb(`progress?profile_id=eq.${id}&select=data`);
+    const remote=rows&&rows[0]&&rows[0].data&&rows[0].data.verbs?rows[0].data:null;
+    const local=progress;
+    const merged=remote?mergeProgress(local,remote):local;
+    progress=merged;saveProgressLocal();
+    if(!remote?count(local)>0:!sameProgress(merged,remote))scheduleSave();
     setSync("");
-  }catch(e){setSync("hors ligne : progression lue depuis cet appareil");}
+  }catch(e){setSync((e.code||"E-00")+" · progression lue depuis cet appareil ("+(e.message||"")+")",e);}
   renderRefBadges();
 }
 function count(d){return Object.values(d.verbs||{}).reduce((a,v)=>a+(v.ok||0)+(v.bad||0),0);}
@@ -657,7 +728,8 @@ function count(d){return Object.values(d.verbs||{}).reduce((a,v)=>a+(v.ok||0)+(v
 function renderProfbar(){
   const n=$("profname");
   if(profile){n.innerHTML="";n.appendChild(document.createTextNode("Profil : "+displayName(profile)));
-    if(syncState){const m=document.createElement("span");m.className="muted";m.textContent=" · "+syncState;n.appendChild(m);}
+    if(syncState){const m=document.createElement("span");m.className="muted";m.textContent=" · "+syncState;n.appendChild(m);
+      if(syncErr){const b=document.createElement("button");b.type="button";b.className="btn tiny errcopy";b.textContent="Copier le détail";b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(errText("sauvegarde de la progression",syncErr).det);b.textContent="Copié !";}catch(e){}});n.appendChild(b);}}
     $("profedit").hidden=false;$("progbtn").hidden=false;$("profswitch").textContent="Changer de profil";}
   else{n.innerHTML="";n.appendChild(document.createTextNode("Sans profil"));const m=document.createElement("span");m.className="muted";m.textContent=" · la progression n'est pas enregistrée";n.appendChild(m);
     $("profedit").hidden=true;$("progbtn").hidden=true;$("profswitch").textContent="Choisir un profil";$("peditform").hidden=true;}
@@ -682,7 +754,7 @@ $("peditform").addEventListener("submit",async e=>{
     }
     saveProfileLocal();renderProfbar();$("eok").textContent="Profil mis à jour.";
     setTimeout(()=>{$("peditform").hidden=true;},900);
-  }catch(err){$("eerr").textContent="Impossible d'enregistrer ("+err.message+").";}
+  }catch(err){showErr("eerr","modification du profil",err);}
 });
 
 // --- œil pour afficher / masquer un code
@@ -695,12 +767,12 @@ document.querySelectorAll(".eye").forEach(b=>{
 
 // --- page de choix du profil
 let pendingProfile=null;
-async function openProfiles(){
+async function openProfiles(note){
   showPage("profiles");$("pform").hidden=true;$("pinform").hidden=true;$("pmain").hidden=false;
   const l=$("plist");l.innerHTML="";$("pstatus").textContent="Chargement de la liste…";
   try{
     const list=await sb("profiles_list?select=*&order=first_name.asc,last_name.asc");
-    $("pstatus").textContent=list.length?"":"Aucun profil pour l'instant : crée le tien.";
+    $("pstatus").textContent=note||(list.length?"":"Aucun profil pour l'instant : crée le tien.");
     list.forEach(p=>{
       const b=document.createElement("button");b.type="button";b.className="pbtn";
       b.appendChild(document.createTextNode(displayName(p)));
@@ -708,11 +780,11 @@ async function openProfiles(){
       b.addEventListener("click",()=>pickProfile(p));
       l.appendChild(b);
     });
-  }catch(e){$("pstatus").textContent="Liste indisponible (pas de connexion ?). Tu peux continuer sans profil.";}
+  }catch(e){showErr("pstatus","chargement de la liste des profils",e);$("pstatus").appendChild(document.createTextNode(" Tu peux continuer sans profil."));}
 }
 function activate(p){
   profile={id:p.id,first_name:p.first_name,last_name:p.last_name,show_initial:!!p.show_initial,has_pin:!!p.has_pin};
-  saveProfileLocal();renderProfbar();showPage("setup");loadProgress();
+  saveProfileLocal();renderProfbar();showPage("setup");return loadProgress();
 }
 function pickProfile(p){
   if(!p.has_pin){activate(p);return;}
@@ -724,10 +796,12 @@ $("pinform").addEventListener("submit",async e=>{
   e.preventDefault();$("pinerr").textContent="";
   try{const ok=await rpc("verify_pin",{p_id:pendingProfile.id,p_pin:$("pinentry").value});
     if(ok)activate(pendingProfile);else{$("pinerr").textContent="Code incorrect.";$("pinentry").select();}
-  }catch(err){$("pinerr").textContent="Vérification impossible ("+err.message+").";}
+  }catch(err){showErr("pinerr","vérification du code",err);}
 });
 function resetEyes(){document.querySelectorAll(".pw input").forEach(i=>{i.type="password";});document.querySelectorAll(".eye").forEach(b=>{b.innerHTML=EYE_OPEN;b.setAttribute("aria-label","Afficher le code");b.title="Afficher le code";});}
-$("pnew").addEventListener("click",()=>{resetEyes();$("pmain").hidden=true;$("pform").hidden=false;$("perr").textContent="";$("pfirst").value="";$("plast").value="";$("pinit").checked=false;$("pusepin").checked=false;$("ppinwrap").hidden=true;$("ppin").value="";$("pfirst").focus();});
+$("pnew").addEventListener("click",()=>{resetEyes();$("pmain").hidden=true;$("pform").hidden=false;$("perr").textContent="";$("pfirst").value="";$("plast").value="";updateInitEx();$("pinit").checked=false;$("pusepin").checked=false;$("ppinwrap").hidden=true;$("ppin").value="";$("pfirst").focus();});
+function updateInitEx(){const f=$("pfirst").value.trim()||"Marie",l=$("plast").value.trim()||"Dupont";$("pinitex").textContent=`(ex. « ${f} ${l[0].toUpperCase()}. » au lieu de « ${f} ${l} »)`;}
+$("pfirst").addEventListener("input",updateInitEx);$("plast").addEventListener("input",updateInitEx);
 $("pcancel").addEventListener("click",()=>{$("pform").hidden=true;$("pmain").hidden=false;});
 $("pusepin").addEventListener("change",()=>{$("ppinwrap").hidden=!$("pusepin").checked;if($("pusepin").checked)$("ppin").focus();});
 $("pskip").addEventListener("click",()=>{profile=null;saveProfileLocal();progress=emptyProgress();renderProfbar();renderRefBadges();showPage("setup");});
@@ -739,10 +813,12 @@ $("pform").addEventListener("submit",async e=>{
   try{
     const res=await sb("profiles?select=id,first_name,last_name,show_initial",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({first_name:first,last_name:last,show_initial:$("pinit").checked})});
     const p=res[0];p.has_pin=false;
-    if(pin){const ok=await rpc("set_pin",{p_id:p.id,p_old:null,p_new:pin});p.has_pin=!!ok;}
-    activate(p);
+    let pinErr=null;
+    if(pin){try{const ok=await rpc("set_pin",{p_id:p.id,p_old:null,p_new:pin});p.has_pin=!!ok;if(!ok)pinErr=mkErr("E-20","Le serveur a refusé le code.");}catch(e){pinErr=e;}}
+    await activate(p);
+    if(pinErr)setSync((pinErr.code||"E-00")+" · le code n'a pas pu être enregistré ("+pinErr.message+") : ajoute-le dans « Modifier »",pinErr);
   }catch(err){
-    $("perr").textContent=err.status===409?"Un profil existe déjà avec ce prénom et ce nom.":"Création impossible ("+err.message+").";
+    if(err.status===409)$("perr").textContent="Un profil existe déjà avec ce prénom et ce nom.";else showErr("perr","création du profil",err);
   }
 });
 
@@ -788,6 +864,7 @@ function renderResume(){
   const c=loadCurrent();const box=$("resume");
   if(!c||!c.rows||!c.rows.length){box.hidden=true;return;}
   const filled=c.rows.reduce((a,r)=>a+r.cells.filter(x=>x&&x.v.trim()).length,0);
+  if(!filled&&!c.rows.some(r=>r.cells.some(x=>x&&x.c))){box.hidden=true;return;}
   const d=new Date(c.t);
   $("resumetxt").textContent=`Tableau en cours : ${c.rows.length} ligne${c.rows.length>1?"s":""} (${c.meta.cats.join(", ")}), ${filled} case${filled>1?"s":""} remplie${filled>1?"s":""}, ${d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})} ${d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}`;
   box.hidden=false;
@@ -800,7 +877,7 @@ function resumeCurrent(){
   let validated=false;
   rows.forEach((row,i)=>{const saved=c.rows[i];row.counted=saved.counted;row.ok=saved.ok;
     row.inputs.forEach((inp,k)=>{const x=saved.cells[k];if(!inp||!x)return;inp.value=x.v;if(x.c){inp.dataset.counted=x.c;inp.dataset.first=x.f;validated=true;}if(x.d){inp.disabled=true;inp.dataset.wrong=x.w;}});});
-  if(validated)check(false);
+  if(validated)check(false,true);
 }
 $("resumebtn").addEventListener("click",resumeCurrent);
 $("resumedrop").addEventListener("click",dropCurrent);
@@ -847,7 +924,7 @@ function renderCurve(){
   const W=600,H=200,L=36,R=12,T=14,B=26;
   const x=i=>L+i*(W-L-R)/(pts.length-1),y=v=>T+(100-v)*(H-T-B)/100;
   const ns="http://www.w3.org/2000/svg";const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("role","img");svg.setAttribute("aria-label","Pourcentage de verbes justes par tableau");
-  const el=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e;};
+  const el=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a){if(k==="fill"||k==="stroke")e.style[k]=a[k];else e.setAttribute(k,a[k]);}svg.appendChild(e);return e;};
   [0,25,50,75,100].forEach(v=>{el("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:"var(--line)","stroke-width":1});const t=el("text",{x:L-6,y:y(v)+4,"text-anchor":"end","font-size":11,fill:"var(--muted)"});t.textContent=v+" %";});
   const d=pts.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1)).join(" ");
   el("path",{d:d+` L${x(pts.length-1).toFixed(1)} ${y(0)} L${x(0).toFixed(1)} ${y(0)} Z`,fill:"var(--soft)",stroke:"none"});
@@ -871,7 +948,7 @@ $("resetform").addEventListener("submit",async e=>{
     progress=emptyProgress();dropCurrent();saveProgressLocal();
     if(profile){await sb("progress",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({profile_id:profile.id,data:progress})});}
     $("resetform").hidden=true;renderRefBadges();renderProgress();
-  }catch(err){$("reseterr").textContent="Impossible pour l'instant ("+err.message+").";}
+  }catch(err){showErr("reseterr","remise à zéro",err);}
 });
 
 // suppression du profil
@@ -885,7 +962,7 @@ $("delconfirm").addEventListener("click",async()=>{
     try{localStorage.removeItem("vi-progress-"+profile.id);localStorage.removeItem(curKey());}catch(e){}
     profile=null;saveProfileLocal();progress=emptyProgress();renderProfbar();renderRefBadges();$("peditform").hidden=true;$("delform").hidden=true;
     openProfiles();
-  }catch(err){$("delerr").textContent="Suppression impossible ("+err.message+(err.message.includes("delete_profile")?" — la fonction delete_profile manque dans Supabase":"")+").";}
+  }catch(err){showErr("delerr","suppression du profil",err);}
 });
 
 // Sélection des verbes
@@ -1009,10 +1086,12 @@ function buildTable(pool,givens,meta,id){
   if(all.length&&!touch)all[0].focus();
 }
 
-function check(reveal){
+function check(reveal,repaint){
   let good=0,total=0;
   rows.forEach(row=>row.inputs.forEach((inp,c)=>{
-    if(!inp)return;total++;
+    if(!inp)return;
+    if(repaint&&!inp.dataset.counted&&!inp.disabled)return; // case jamais validée : on la laisse telle quelle
+    total++;
     const exp=row.verb.cells[c];
     const corr=inp.nextElementSibling;
     const showIpa=(wrong)=>{corr.innerHTML="";
@@ -1023,7 +1102,7 @@ function check(reveal){
     if(ok){good++;inp.className="ok";showIpa();}
     else{inp.className="bad";corr.textContent="";}
     // une case est « jouée » à sa première validation non vide, ou quand elle est dévoilée
-    if(!inp.dataset.counted&&(inp.value.trim()||reveal)){inp.dataset.counted="1";inp.dataset.first=ok?"ok":"bad";}
+    if(!repaint&&!inp.dataset.counted&&(inp.value.trim()||reveal)){inp.dataset.counted="1";inp.dataset.first=ok?"ok":"bad";}
     if(reveal&&!ok){const wrong=inp.value.trim();inp.dataset.wrong=wrong;inp.value=exp;inp.className="bad";inp.disabled=true;showIpa(wrong);}
   }));
   // progression : un verbe compte une fois par tableau, réussi seulement si ses trois cases étaient justes du premier coup
@@ -1033,7 +1112,7 @@ function check(reveal){
     if(!row.counted&&ins.every(i=>i.dataset.counted)){row.counted=true;row.ok=ins.every(i=>i.dataset.first==="ok");noteAnswer(row.verb.key,row.ok);}
     if(row.counted){ct++;if(row.ok)cg++;}
   });
-  noteTable(cg,ct);scheduleSave();saveCurrent();
+  if(!repaint){noteTable(cg,ct);scheduleSave();saveCurrent();}
   const r=$("result");
   r.textContent=total?`${good} / ${total} ${total>1?"bonnes réponses":"bonne réponse"}`:"";
   r.className="result "+(good===total?"ok":"bad");
@@ -1047,7 +1126,12 @@ $("back").addEventListener("click",()=>showPage("setup"));
 // Le bouton Historique n'apparaît que sur la page de réglages
 const TITLES={profiles:["Verbes irréguliers","Choisis ton profil pour retrouver ta progression, ou continue sans."],progress:["Ma progression","Réussites, erreurs et derniers tableaux de ce profil."],setup:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],exo:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],history:["Historique des versions","Les modifications apportées à la page, de la plus récente à la première."]};
 function showPage(id){["setup","exo","history","profiles","progress"].forEach(x=>$(x).hidden=x!==id);if(id==="setup")renderResume();$("histbtn").hidden=id!=="setup";$("pagetitle").textContent=TITLES[id][0];$("pagesub").textContent=TITLES[id][1];window.scrollTo({top:0});}
-$("histbtn").addEventListener("click",()=>showPage("history"));
+function renderErrLog(){let log=[];try{log=JSON.parse(localStorage.getItem("vi-errlog")||"[]");}catch(e){}
+  $("errlogtxt").textContent=log.length?`${log.length} erreur${log.length>1?"s":""} enregistrée${log.length>1?"s":""} (les 20 dernières). Si quelque chose ne marche pas, copie ce journal et envoie-le.`:"Aucune erreur enregistrée. Si une erreur s'affiche quelque part sur la page, elle sera notée ici avec son code (E-xx).";
+  $("errlogpre").hidden=!log.length;$("errlogpre").textContent=log.join("\n");$("errlogcopy").disabled=!log.length;}
+$("errlogcopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("errlogpre").textContent);$("errlogcopy").textContent="Copié !";setTimeout(()=>{$("errlogcopy").textContent="Copier le journal";},1500);}catch(e){}});
+$("errlogclear").addEventListener("click",()=>{try{localStorage.removeItem("vi-errlog");}catch(e){}renderErrLog();});
+$("histbtn").addEventListener("click",()=>{renderErrLog();showPage("history");});
 $("histback").addEventListener("click",()=>showPage("setup"));
 buildHistory();
 // Démarrage : page des profils si aucun n'est choisi
