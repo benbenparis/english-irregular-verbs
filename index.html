@@ -37,7 +37,21 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,2.4em,56px);m
 .iconbtn{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .iconbtn:hover{background:var(--soft);color:var(--accent)}
 .iconbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:10px}
+.psearch{position:relative;margin-top:10px}
+.psearch svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted);pointer-events:none}
+.psearch input{font:inherit;font-size:1.05em;width:100%;min-height:44px;padding:8px 12px 8px 40px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+.psearch input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pwrap{display:flex;gap:6px;align-items:flex-start;margin-top:12px}
+.plist{flex:1 1 auto;min-width:0;display:grid;gap:14px}
+.pgroup{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 12px);border-radius:12px;transition:background .3s}
+.pgroup.flash{background:var(--soft)}
+.pletter{font-family:var(--display);font-weight:800;font-size:1.15em;color:var(--accent);padding:2px 4px 6px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.pnames{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.azbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);flex:none;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none;touch-action:none}
+.azbar button{font:inherit;font-size:.72em;font-weight:700;line-height:1;min-width:28px;padding:3px 6px;border:0;border-radius:6px;background:none;color:var(--accent);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.azbar button:hover:not(:disabled){background:var(--soft)}
+.azbar button:disabled{color:var(--line);cursor:default}
+.azbar button:focus-visible{outline:2px solid var(--accent)}
 .pbtn{display:flex;align-items:center;gap:8px;text-align:left;font:inherit;font-weight:700;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);cursor:pointer}
 .pbtn:hover{background:var(--soft);border-color:var(--accent)}
 .pbtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -234,7 +248,14 @@ details[open]>summary::before{transform:rotate(90deg)}
   <section class="card" id="profiles" hidden>
     <div id="pmain">
       <div class="label">Qui s'entraîne ?</div>
-      <div class="plist" id="plist"></div>
+      <div class="psearch" id="psearchwrap" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="pq" placeholder="Rechercher un nom" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Rechercher un nom">
+      </div>
+      <div class="pwrap">
+        <div class="plist" id="plist"></div>
+        <nav class="azbar" id="azbar" aria-label="Aller aux noms commençant par une lettre" hidden></nav>
+      </div>
       <p class="pstatus" id="pstatus"></p>
       <div class="row2">
         <button class="btn primary" id="pnew" type="button">Nouveau profil</button>
@@ -248,6 +269,7 @@ details[open]>summary::before{transform:rotate(90deg)}
         <div class="ctl"><label for="plast">Nom</label><input type="text" id="plast" maxlength="40" autocomplete="family-name" placeholder="Dupont"></div>
       </div>
       <label class="chk"><input type="checkbox" id="pinit"> N'afficher que l'initiale de mon nom <span class="hintsm" id="pinitex">(ex. « Marie D. »)</span></label>
+      <label class="chk"><input type="checkbox" id="phide"> Masquer mon profil <span class="hintsm" id="phideex">(il n'apparaît pas dans la liste : on ne le trouve qu'en tapant « Marie » en entier dans la recherche)</span></label>
       <label class="chk"><input type="checkbox" id="pusepin"> Protéger mon profil par un code</label>
       <div class="ctl" id="ppinwrap" hidden><label for="ppin">Code (chiffres ou lettres, longueur libre)</label><div class="pw"><input type="password" id="ppin" autocomplete="new-password"><button type="button" class="eye" aria-label="Afficher le code" title="Afficher le code"></button></div></div>
       <div class="row2"><button class="btn primary" type="submit">Créer le profil</button><button class="btn" type="button" id="pcancel">Annuler</button></div>
@@ -302,6 +324,7 @@ details[open]>summary::before{transform:rotate(90deg)}
     </div>
     <form id="peditform" class="pform" hidden autocomplete="off">
       <label class="chk"><input type="checkbox" id="einit"> N'afficher que l'initiale de mon nom</label>
+      <label class="chk"><input type="checkbox" id="ehide"> Masquer mon profil <span class="hintsm" id="ehideex"></span></label>
       <div class="pgrid">
         <div class="ctl" id="eoldwrap"><label for="eold">Code actuel</label><div class="pw"><input type="password" id="eold" autocomplete="current-password"><button type="button" class="eye" aria-label="Afficher le code" title="Afficher le code"></button></div></div>
         <div class="ctl"><label for="enew" id="enewlabel">Nouveau code (vide = aucun code)</label><div class="pw"><input type="password" id="enew" autocomplete="new-password"><button type="button" class="eye" aria-label="Afficher le code" title="Afficher le code"></button></div></div>
@@ -603,7 +626,9 @@ const COLS=["Base verbale","Prétérit","Participe passé","Traduction"];
 
 // Historique des versions (la plus récente en premier)
 const CHANGELOG=[
-  {v:"2.7.1",d:"20 déc. 2026",items:["Mode développeur repensé : une fois activé (#dev ou 7 appuis sur le titre, puis le code), un bouton DEV reste en haut de toutes les pages.","Les simulations s'appliquent au vrai jeu : erreur forcée sur toutes les requêtes, les lectures ou les écritures, et délai ajouté. Le bouton DEV passe en rouge tant qu'une simulation est active.","On quitte le mode dev avec « Quitter le mode dev » ou en rechargeant la page."]},
+  {v:"2.9",d:"20 déc. 2026",items:["Option « Masquer mon profil », à la création ou dans « Modifier » : le nom n'apparaît plus dans la liste, on ne le trouve qu'en tapant son prénom en entier (ou prénom + nom) dans la recherche.","Le masquage est assuré par le serveur : un profil masqué n'est jamais envoyé à la page tant que son prénom n'a pas été tapé."]},
+  {v:"2.8",d:"20 déc. 2026",items:["Liste des profils classée par ordre alphabétique et regroupée par lettre.","Barre de recherche : on tape un nom et la liste se filtre (accents et majuscules ignorés ; Entrée ouvre le profil s'il n'en reste qu'un).","Barre de l'alphabet à droite, comme dans Contacts sur iPhone : un appui ou un glissement du doigt amène aux noms de la lettre ; les lettres sans nom sont grisées."]},
+  {v:"2.7.1",d:"20 déc. 2026",items:["Mode développeur repensé : une fois activé (#dev ou 7 appuis sur le titre, puis le code), un bouton DEV reste en haut de toutes les pages.","Les simulations s'appliquent au vrai jeu : erreur forcée sur toutes les requêtes, les lectures ou les écritures, et délai ajouté. Le bouton DEV passe en rouge tant qu'une simulation est active.","On quitte le mode dev avec « Quitter le mode dev » ou en rechargeant la page.","Correctif : après « Changer de profil », recharger la page ramène bien à la liste des profils au lieu de rouvrir l'ancien profil.","Correctif : une sauvegarde en attente au moment de changer de profil est envoyée sur le bon profil."]},
   {v:"2.7",d:"13 déc. 2026",items:["Page développeur cachée, protégée par un code vérifié côté serveur : simulation des messages d'erreur, mode hors ligne forcé, test de Supabase, infos techniques, données de l'appareil, journal des erreurs."]},
   {v:"2.6.2",d:"13 déc. 2026",items:["Messages d'erreur courts et lisibles, avec un petit code (E-01 pas de connexion, E-03 serveur injoignable / projet en pause, E-12 script SQL incomplet, etc.).","Journal détaillé des 20 dernières erreurs dans la page Historique des versions, avec « Copier le journal » pour les signaler.","Appels au serveur limités à 15 secondes au lieu d'attendre indéfiniment."]},
   {v:"2.6",d:"3 déc. 2026",items:["Tableau en cours sauvegardé sur l'appareil : au retour sur les réglages, « Reprendre » ou « Abandonner ».","Page Progression : série en cours et meilleure série, courbe des 20 derniers tableaux, statistiques par catégorie.","Remise à zéro de la progression (confirmation, code si défini).","Suppression d'un profil depuis « Modifier » (confirmation, code si défini)."]},
@@ -691,7 +716,7 @@ buildCols();
 const SB_URL="https://lknelmxwkfrkkasdnelg.supabase.co";
 const SB_KEY="sb_publishable_AZWENyP1YrBlyrGJaIZKyQ_Z3rwQQjO";
 // Chaque erreur porte un code court (E-xx) et une explication en français ; le détail technique est gardé pour le signaler.
-const APP_VERSION="2.7.1";
+const APP_VERSION="2.9";
 function mkErr(code,msg,detail,status){const e=new Error(msg);e.code=code;e.detail=detail||"";e.status=status||0;return e;}
 // Mode développeur : actif jusqu'au rechargement ou à « Quitter le mode dev ». Ses simulations s'appliquent ici.
 let devMode=false;
@@ -758,18 +783,31 @@ function saveProgressLocal(){if(!profile)return;try{localStorage.setItem("vi-pro
 let saveTimer=null,syncState="";
 let syncErr=null;
 function setSync(msg,err,where){syncState=msg;syncErr=err||null;renderProfbar();if(err)logErr(where||"sauvegarde de la progression",err);}
+// L'envoi part 0,8 s après la dernière validation. Il emporte le profil et la progression du moment,
+// pour qu'un changement de profil entre-temps n'envoie jamais la progression de l'un sur l'autre.
+let pendingSave=null;
 function scheduleSave(){
   saveProgressLocal();
   if(!profile)return;
   clearTimeout(saveTimer);
-  const id=profile.id;
-  saveTimer=setTimeout(async()=>{
-    if(!profile||profile.id!==id)return; // le profil a changé entre-temps
-    try{
-      await sb("progress",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({profile_id:id,data:progress})});
-      setSync("");
-    }catch(e){setSync("hors ligne, progression gardée sur cet appareil",e);}
-  },800);
+  pendingSave={id:profile.id,data:progress};
+  saveTimer=setTimeout(flushSave,800);
+}
+async function flushSave(){
+  clearTimeout(saveTimer);
+  const job=pendingSave;pendingSave=null;if(!job)return;
+  try{
+    await sb("progress",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({profile_id:job.id,data:job.data})});
+    if(profile&&profile.id===job.id)setSync("");
+  }catch(e){
+    if(profile&&profile.id===job.id)setSync("hors ligne, progression gardée sur cet appareil",e);else logErr("sauvegarde de la progression (profil quitté)",e);
+  }
+}
+// Quitter le profil actif : il est oublié sur cet appareil (sa progression reste enregistrée, ici et en ligne)
+function leaveProfile(){
+  flushSave();
+  profile=null;saveProfileLocal();progress=emptyProgress();syncState="";syncErr=null;
+  renderProfbar();renderRefBadges();
 }
 // fusion de deux progressions (appareil / serveur) : par verbe on garde la plus avancée, les tableaux sont réunis
 function mergeProgress(a,b){
@@ -789,9 +827,9 @@ async function loadProgress(){
   const id=profile.id;
   try{
     // le profil a pu être modifié ou supprimé depuis un autre appareil
-    const pl=await sb(`profiles_list?id=eq.${id}&select=*`);
+    const pl=await rpc("get_profile",{p_id:id});
     if(!pl.length){profile=null;saveProfileLocal();progress=emptyProgress();renderProfbar();renderRefBadges();openProfiles("Ce profil n'existe plus : choisis-en un autre ou crée-le à nouveau.");return;}
-    profile={id,first_name:pl[0].first_name,last_name:pl[0].last_name,show_initial:!!pl[0].show_initial,has_pin:!!pl[0].has_pin};saveProfileLocal();renderProfbar();
+    profile={id,first_name:pl[0].first_name,last_name:pl[0].last_name,show_initial:!!pl[0].show_initial,hidden:!!pl[0].hidden_in_list,has_pin:!!pl[0].has_pin};saveProfileLocal();renderProfbar();
     const rows=await sb(`progress?profile_id=eq.${id}&select=data`);
     const remote=rows&&rows[0]&&rows[0].data&&rows[0].data.verbs?rows[0].data:null;
     const local=progress;
@@ -814,18 +852,18 @@ function renderProfbar(){
   else{n.innerHTML="";n.appendChild(document.createTextNode("Sans profil"));const m=document.createElement("span");m.className="muted";m.textContent=" · la progression n'est pas enregistrée";n.appendChild(m);
     $("profedit").hidden=true;$("progbtn").hidden=true;$("profswitch").textContent="Choisir un profil";$("peditform").hidden=true;}
 }
-$("profswitch").addEventListener("click",()=>{openProfiles();});
+$("profswitch").addEventListener("click",()=>{leaveProfile();openProfiles();});
 $("profedit").addEventListener("click",()=>{
   const f=$("peditform");f.hidden=!f.hidden;if(f.hidden)return;resetEyes();
-  $("einit").checked=!!profile.show_initial;$("eoldwrap").hidden=!profile.has_pin;$("eold").value="";$("enew").value="";$("eerr").textContent="";$("eok").textContent="";
+  $("einit").checked=!!profile.show_initial;$("ehide").checked=!!profile.hidden;$("ehideex").textContent=`(il n'apparaît pas dans la liste : on ne le trouve qu'en tapant « ${profile.first_name} » en entier dans la recherche)`;$("eoldwrap").hidden=!profile.has_pin;$("eold").value="";$("enew").value="";$("eerr").textContent="";$("eok").textContent="";
   $("enewlabel").textContent=profile.has_pin?"Nouveau code (vide = supprimer le code)":"Code (vide = aucun code)";
 });
 $("ecancel").addEventListener("click",()=>{$("peditform").hidden=true;});
 $("peditform").addEventListener("submit",async e=>{
   e.preventDefault();$("eerr").textContent="";$("eok").textContent="";
   try{
-    const si=$("einit").checked;
-    if(si!==!!profile.show_initial){await sb(`profiles?id=eq.${profile.id}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({show_initial:si})});profile.show_initial=si;}
+    const si=$("einit").checked,hi=$("ehide").checked;
+    if(si!==!!profile.show_initial||hi!==!!profile.hidden){await rpc("set_profile_options",{p_id:profile.id,p_show_initial:si,p_hidden:hi});profile.show_initial=si;profile.hidden=hi;}
     const old=$("eold").value,nw=$("enew").value;
     if(profile.has_pin||nw){
       const ok=await rpc("set_pin",{p_id:profile.id,p_old:profile.has_pin?old:null,p_new:nw});
@@ -847,23 +885,80 @@ document.querySelectorAll(".eye").forEach(b=>{
 
 // --- page de choix du profil
 let pendingProfile=null;
+// --- liste des profils : tri alphabétique, regroupement par lettre, recherche, barre A–Z (comme Contacts sur iPhone)
+let allProfiles=[];
+const fold=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const letterOf=p=>{const c=fold(p.first_name.trim())[0]||"#";return /[a-z]/.test(c)?c.toUpperCase():"#";};
+const AZ=[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ","#"];
 async function openProfiles(note){
   showPage("profiles");$("pform").hidden=true;$("pinform").hidden=true;$("pmain").hidden=false;
-  const l=$("plist");l.innerHTML="";$("pstatus").textContent="Chargement de la liste…";
+  $("pq").value="";hiddenHits=[];$("plist").innerHTML="";$("azbar").hidden=true;$("psearchwrap").hidden=true;
+  $("pstatus").textContent="Chargement de la liste…";
   try{
     const list=await sb("profiles_list?select=*&order=first_name.asc,last_name.asc");
-    $("pstatus").textContent=note||(list.length?"":"Aucun profil pour l'instant : crée le tien.");
-    list.forEach(p=>{
+    allProfiles=list.sort((x,y)=>displayName(x).localeCompare(displayName(y),"fr",{sensitivity:"base"}));
+    $("pstatus").textContent=note||(list.length?"":"Aucun profil affiché. Crée le tien, ou tape ton prénom en entier dans la recherche si ton profil est masqué.");
+    $("psearchwrap").hidden=false;
+    renderPlist();
+  }catch(e){showErr("pstatus","chargement de la liste des profils",e);$("pstatus").appendChild(document.createTextNode(" Tu peux continuer sans profil."));}
+}
+function renderPlist(){
+  const q=fold($("pq").value.trim());
+  // la recherche porte sur le nom affiché (« Prénom N. » ne révèle pas le nom complet)
+  const shown=allProfiles.filter(p=>!q||fold(displayName(p)).includes(q));
+  if(q)hiddenHits.forEach(h=>{if(!shown.some(x=>x.id===h.id))shown.push(h);});
+  shown.sort((x,y)=>displayName(x).localeCompare(displayName(y),"fr",{sensitivity:"base"}));
+  const l=$("plist");l.innerHTML="";
+  const groups={};shown.forEach(p=>{(groups[letterOf(p)]||(groups[letterOf(p)]=[])).push(p);});
+  AZ.filter(L=>groups[L]).forEach(L=>{
+    const g=document.createElement("section");g.className="pgroup";g.id="pg-"+(L==="#"?"other":L);
+    const h=document.createElement("div");h.className="pletter";h.textContent=L;g.appendChild(h);
+    const names=document.createElement("div");names.className="pnames";
+    groups[L].forEach(p=>{
       const b=document.createElement("button");b.type="button";b.className="pbtn";
       b.appendChild(document.createTextNode(displayName(p)));
       if(p.has_pin){const k=document.createElement("span");k.className="lock";k.textContent="🔒";k.title="Protégé par un code";b.appendChild(k);}
       b.addEventListener("click",()=>pickProfile(p));
-      l.appendChild(b);
+      names.appendChild(b);
     });
-  }catch(e){showErr("pstatus","chargement de la liste des profils",e);$("pstatus").appendChild(document.createTextNode(" Tu peux continuer sans profil."));}
+    g.appendChild(names);l.appendChild(g);
+  });
+  if(q&&!shown.length){const m=document.createElement("p");m.className="pstatus";m.textContent="Aucun nom ne correspond à « "+$("pq").value.trim()+" ».";l.appendChild(m);}
+  // barre de l'alphabet : les lettres sans nom sont grisées
+  const bar=$("azbar");bar.innerHTML="";bar.hidden=!shown.length;
+  AZ.forEach(L=>{const b=document.createElement("button");b.type="button";b.textContent=L;b.dataset.l=L;b.disabled=!groups[L];
+    b.setAttribute("aria-label",L==="#"?"Autres noms":"Noms en "+L);b.addEventListener("click",()=>jumpTo(L));bar.appendChild(b);});
 }
+let lastJump="";
+function jumpTo(L){
+  const g=$("pg-"+(L==="#"?"other":L));if(!g)return;
+  if(L!==lastJump){lastJump=L;setTimeout(()=>{if(lastJump===L)lastJump="";},400);
+    g.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});
+    g.classList.add("flash");setTimeout(()=>g.classList.remove("flash"),700);}
+}
+// profils masqués : le serveur ne les renvoie que si la recherche est le prénom complet
+let hiddenHits=[],hiddenTimer=null,hiddenQ="";
+async function searchHidden(){
+  clearTimeout(hiddenTimer);
+  const q=$("pq").value.trim();
+  if(q.length<2){hiddenHits=[];hiddenQ="";return;}
+  if(q===hiddenQ)return;
+  try{const res=await rpc("find_hidden_profiles",{p_q:q});if($("pq").value.trim()===q){hiddenQ=q;hiddenHits=res||[];renderPlist();}}
+  catch(e){logErr("recherche des profils masqués",e);}
+}
+$("pq").addEventListener("input",()=>{if($("pq").value.trim()!==hiddenQ){hiddenHits=[];hiddenQ="";}renderPlist();clearTimeout(hiddenTimer);hiddenTimer=setTimeout(searchHidden,300);});
+$("pq").addEventListener("keydown",async e=>{
+  if(e.key==="Enter"){e.preventDefault();await searchHidden();const bs=$("plist").querySelectorAll(".pbtn");if(bs.length===1)bs[0].click();}
+  if(e.key==="Escape"){$("pq").value="";hiddenHits=[];hiddenQ="";renderPlist();}
+});
+// glisser le doigt le long de la barre, comme sur iPhone
+(function(){const bar=$("azbar");let on=false;
+  const at=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);if(el&&el.parentNode===bar&&!el.disabled)jumpTo(el.dataset.l);};
+  bar.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;on=true;try{bar.setPointerCapture(e.pointerId);}catch(_){}at(e);});
+  bar.addEventListener("pointermove",e=>{if(on)at(e);});
+  ["pointerup","pointercancel"].forEach(t=>bar.addEventListener(t,()=>{on=false;}));})();
 function activate(p){
-  profile={id:p.id,first_name:p.first_name,last_name:p.last_name,show_initial:!!p.show_initial,has_pin:!!p.has_pin};
+  profile={id:p.id,first_name:p.first_name,last_name:p.last_name,show_initial:!!p.show_initial,hidden:!!p.hidden_in_list,has_pin:!!p.has_pin};
   saveProfileLocal();renderProfbar();showPage("setup");return loadProgress();
 }
 function pickProfile(p){
@@ -879,19 +974,20 @@ $("pinform").addEventListener("submit",async e=>{
   }catch(err){showErr("pinerr","vérification du code",err);}
 });
 function resetEyes(){document.querySelectorAll(".pw input").forEach(i=>{i.type="password";});document.querySelectorAll(".eye").forEach(b=>{b.innerHTML=EYE_OPEN;b.setAttribute("aria-label","Afficher le code");b.title="Afficher le code";});}
-$("pnew").addEventListener("click",()=>{resetEyes();$("pmain").hidden=true;$("pform").hidden=false;$("perr").textContent="";$("pfirst").value="";$("plast").value="";updateInitEx();$("pinit").checked=false;$("pusepin").checked=false;$("ppinwrap").hidden=true;$("ppin").value="";$("pfirst").focus();});
-function updateInitEx(){const f=$("pfirst").value.trim()||"Marie",l=$("plast").value.trim()||"Dupont";$("pinitex").textContent=`(ex. « ${f} ${l[0].toUpperCase()}. » au lieu de « ${f} ${l} »)`;}
+$("pnew").addEventListener("click",()=>{resetEyes();$("pmain").hidden=true;$("pform").hidden=false;$("perr").textContent="";$("pfirst").value="";$("plast").value="";updateInitEx();$("pinit").checked=false;$("phide").checked=false;$("pusepin").checked=false;$("ppinwrap").hidden=true;$("ppin").value="";$("pfirst").focus();});
+function updateInitEx(){const f=$("pfirst").value.trim()||"Marie",l=$("plast").value.trim()||"Dupont";$("pinitex").textContent=`(ex. « ${f} ${l[0].toUpperCase()}. » au lieu de « ${f} ${l} »)`;
+  $("phideex").textContent=`(il n'apparaît pas dans la liste : on ne le trouve qu'en tapant « ${f} » en entier dans la recherche)`;}
 $("pfirst").addEventListener("input",updateInitEx);$("plast").addEventListener("input",updateInitEx);
 $("pcancel").addEventListener("click",()=>{$("pform").hidden=true;$("pmain").hidden=false;});
 $("pusepin").addEventListener("change",()=>{$("ppinwrap").hidden=!$("pusepin").checked;if($("pusepin").checked)$("ppin").focus();});
-$("pskip").addEventListener("click",()=>{profile=null;saveProfileLocal();progress=emptyProgress();renderProfbar();renderRefBadges();showPage("setup");});
+$("pskip").addEventListener("click",()=>{leaveProfile();showPage("setup");});
 $("pform").addEventListener("submit",async e=>{
   e.preventDefault();$("perr").textContent="";
   const first=$("pfirst").value.trim(),last=$("plast").value.trim(),pin=$("pusepin").checked?$("ppin").value:"";
   if(!first||!last){$("perr").textContent="Prénom et nom sont obligatoires.";return;}
   if($("pusepin").checked&&!pin){$("perr").textContent="Entre un code, ou décoche la protection.";return;}
   try{
-    const res=await sb("profiles?select=id,first_name,last_name,show_initial",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({first_name:first,last_name:last,show_initial:$("pinit").checked})});
+    const res=await rpc("create_profile",{p_first:first,p_last:last,p_show_initial:$("pinit").checked,p_hidden:$("phide").checked});
     const p=res[0];p.has_pin=false;
     let pinErr=null;
     if(pin){try{const ok=await rpc("set_pin",{p_id:p.id,p_old:null,p_new:pin});p.has_pin=!!ok;if(!ok)pinErr=mkErr("E-20","Le serveur a refusé le code.");}catch(e){pinErr=e;}}
