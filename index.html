@@ -151,6 +151,12 @@ td .wrong{color:var(--bad);font-size:.88em;text-decoration:line-through;text-dec
 .hintsm{color:var(--muted);font-weight:400;font-size:.85em}
 .colsel .catgrid{margin-top:0}
 .selerr:empty{display:none}
+.iconbtn.devbtn{width:auto;display:flex;align-items:center;gap:6px;padding:0 12px;font:inherit;font-weight:800;font-size:.8em;letter-spacing:.08em;color:var(--accent);border-style:dashed;border-color:var(--accent)}
+.iconbtn.devbtn.on{border-style:solid;border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.devflag{font-variant-numeric:tabular-nums;letter-spacing:0}
+.devflag:empty{display:none}
+#devpanel select{font:inherit;width:100%;min-height:44px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
+.devgrid{margin-top:8px}
 .devpre{white-space:pre-wrap;word-break:break-word;font-size:.8em;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:300px;overflow:auto;margin:8px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace}
 .devpre:empty{display:none}
 #devinfo td:first-child{color:var(--muted);white-space:nowrap}
@@ -215,6 +221,7 @@ details[open]>summary::before{transform:rotate(90deg)}
       <h1 id="pagetitle" style="cursor:default;user-select:none">Verbes irréguliers</h1>
       <p class="sub" id="pagesub">Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante.</p>
     </div>
+    <button class="iconbtn devbtn" id="devbtn" type="button" hidden title="Mode développeur" aria-label="Mode développeur"><span>DEV</span><span class="devflag" id="devflag"></span></button>
     <button class="iconbtn" id="histbtn" type="button" title="Historique des versions" aria-label="Historique des versions">
       <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/>
@@ -358,26 +365,34 @@ details[open]>summary::before{transform:rotate(90deg)}
     <div class="exohead">
       <button class="btn" id="devback" type="button">← Retour</button>
       <span class="exoinfo" id="devstate"></span>
-      <button class="btn small" id="devlogout" type="button" style="margin-left:auto" hidden>Verrouiller</button>
     </div>
     <form id="devlogin" class="pform" style="border:0;margin:0;padding:0" autocomplete="off">
       <div class="ctl"><label for="devpin">Code développeur</label><div class="pw"><input type="password" id="devpin" autocomplete="off"><button type="button" class="eye" aria-label="Afficher le code" title="Afficher le code"></button></div></div>
-      <div class="row2"><button class="btn primary" type="submit">Ouvrir</button></div>
+      <div class="row2"><button class="btn primary" type="submit">Activer le mode dev</button></div>
       <div class="selerr" id="deverr"></div>
     </form>
     <div id="devpanel" hidden>
-      <div class="label">Simuler une erreur (telle que le joueur la verra)</div>
+      <div class="label">Simulations appliquées au vrai jeu</div>
+      <div class="pgrid devgrid">
+        <div class="ctl"><label for="devforce">Faire échouer les requêtes avec</label><select id="devforce"></select></div>
+        <div class="ctl"><label for="devscope">Requêtes concernées</label><select id="devscope"><option value="all">Toutes</option><option value="read">Lecture seulement (liste, progression)</option><option value="write">Écriture seulement (création, sauvegarde, code)</option></select></div>
+        <div class="ctl"><label for="devdelay">Délai ajouté à chaque requête</label><select id="devdelay"><option value="0">Aucun</option><option value="1000">1 seconde</option><option value="3000">3 secondes</option><option value="8000">8 secondes</option><option value="20000">20 secondes (dépasse la limite : E-02)</option></select></div>
+      </div>
+      <p class="pstatus" id="devsimstate"></p>
+      <div class="row2"><button class="btn primary" id="devplay" type="button">Retourner au jeu avec ces réglages</button><button class="btn" id="devreset" type="button">Tout désactiver</button></div>
+
+      <div class="label" style="margin-top:20px">Aperçu d'un message, sans rien activer</div>
       <div class="chips" id="devsim"></div>
       <div class="selerr" id="devsimout" style="margin-top:8px"></div>
-      <label class="chk" style="margin-top:12px"><input type="checkbox" id="devoffline"> Forcer le mode hors ligne (toutes les requêtes échouent en E-03)</label>
       <div class="row2">
-        <button class="btn small" id="devping" type="button">Tester Supabase</button>
+        <button class="btn small" id="devping" type="button">Tester Supabase (sans simulation)</button>
         <button class="btn small" id="devjserr" type="button">Provoquer une erreur de script (E-90)</button>
         <button class="btn small" id="devlogtest" type="button">Ajouter une erreur de test au journal</button>
       </div>
-      <div class="label" style="margin-top:18px">Infos techniques</div>
+
+      <div class="label" style="margin-top:20px">Infos techniques</div>
       <div class="tablewrap"><table class="phist" id="devinfo"><tbody></tbody></table></div>
-      <div class="label" style="margin-top:18px">Données sur cet appareil</div>
+      <div class="label" style="margin-top:20px">Données sur cet appareil</div>
       <div class="chips" id="devkeys"></div>
       <pre class="devpre" id="devdump"></pre>
       <div class="row2">
@@ -388,6 +403,11 @@ details[open]>summary::before{transform:rotate(90deg)}
         <div class="label">Journal des erreurs</div>
         <ol id="deverrlist"></ol>
         <div class="row2"><button class="btn small" id="deverrcopy" type="button">Copier le journal</button><button class="btn small" id="deverrclear" type="button">Vider</button></div>
+      </div>
+      <div class="danger">
+        <div class="label">Mode développeur</div>
+        <div class="row2"><button class="btn danger" id="devquit" type="button">Quitter le mode dev</button></div>
+        <p class="pstatus">Recharger la page quitte aussi le mode dev et désactive toutes les simulations.</p>
       </div>
     </div>
   </section>
@@ -583,6 +603,7 @@ const COLS=["Base verbale","Prétérit","Participe passé","Traduction"];
 
 // Historique des versions (la plus récente en premier)
 const CHANGELOG=[
+  {v:"2.7.1",d:"20 déc. 2026",items:["Mode développeur repensé : une fois activé (#dev ou 7 appuis sur le titre, puis le code), un bouton DEV reste en haut de toutes les pages.","Les simulations s'appliquent au vrai jeu : erreur forcée sur toutes les requêtes, les lectures ou les écritures, et délai ajouté. Le bouton DEV passe en rouge tant qu'une simulation est active.","On quitte le mode dev avec « Quitter le mode dev » ou en rechargeant la page."]},
   {v:"2.7",d:"13 déc. 2026",items:["Page développeur cachée, protégée par un code vérifié côté serveur : simulation des messages d'erreur, mode hors ligne forcé, test de Supabase, infos techniques, données de l'appareil, journal des erreurs."]},
   {v:"2.6.2",d:"13 déc. 2026",items:["Messages d'erreur courts et lisibles, avec un petit code (E-01 pas de connexion, E-03 serveur injoignable / projet en pause, E-12 script SQL incomplet, etc.).","Journal détaillé des 20 dernières erreurs dans la page Historique des versions, avec « Copier le journal » pour les signaler.","Appels au serveur limités à 15 secondes au lieu d'attendre indéfiniment."]},
   {v:"2.6",d:"3 déc. 2026",items:["Tableau en cours sauvegardé sur l'appareil : au retour sur les réglages, « Reprendre » ou « Abandonner ».","Page Progression : série en cours et meilleure série, courbe des 20 derniers tableaux, statistiques par catégorie.","Remise à zéro de la progression (confirmation, code si défini).","Suppression d'un profil depuis « Modifier » (confirmation, code si défini)."]},
@@ -670,12 +691,20 @@ buildCols();
 const SB_URL="https://lknelmxwkfrkkasdnelg.supabase.co";
 const SB_KEY="sb_publishable_AZWENyP1YrBlyrGJaIZKyQ_Z3rwQQjO";
 // Chaque erreur porte un code court (E-xx) et une explication en français ; le détail technique est gardé pour le signaler.
-const APP_VERSION="2.7";
+const APP_VERSION="2.7.1";
 function mkErr(code,msg,detail,status){const e=new Error(msg);e.code=code;e.detail=detail||"";e.status=status||0;return e;}
-let devOffline=false;
-async function sb(path,opts={}){
+// Mode développeur : actif jusqu'au rechargement ou à « Quitter le mode dev ». Ses simulations s'appliquent ici.
+let devMode=false;
+const devSim={code:"",scope:"all",delay:0};
+async function sb(path,opts={},real){
   let r;
-  if(devOffline)throw mkErr("E-03","Impossible de joindre le serveur. Le projet Supabase est peut-être en pause, ou un bloqueur empêche l'appel.","mode hors ligne forcé (page dev)");
+  if(devMode&&!real){
+    const write=!!opts.method&&opts.method!=="GET"&&!/^rpc\/verify_/.test(path);
+    const hit=devSim.code&&(devSim.scope==="all"||(devSim.scope==="write")===write);
+    if(devSim.delay&&!hit)await new Promise(res=>setTimeout(res,devSim.delay));
+    if(devSim.delay>=15000&&!hit)throw mkErr("E-02","Le serveur ne répond pas (délai dépassé).","délai simulé depuis le mode développeur ["+path.split("?")[0]+"]");
+    if(hit){if(devSim.delay)await new Promise(res=>setTimeout(res,Math.min(devSim.delay,3000)));throw mkErr(devSim.code,SIM_MSG[devSim.code]||"Erreur simulée.","simulée depuis le mode développeur ["+path.split("?")[0]+"]",SIM_STATUS[devSim.code]||0);}
+  }
   try{
     const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),15000);
     r=await fetch(SB_URL+"/rest/v1/"+path,{...opts,signal:ctrl.signal,headers:{apikey:SB_KEY,"Content-Type":"application/json",...(opts.headers||{})}});
@@ -1175,8 +1204,8 @@ $("n").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("
 $("regen").addEventListener("click",generate);
 $("back").addEventListener("click",()=>showPage("setup"));
 // Le bouton Historique n'apparaît que sur la page de réglages
-const TITLES={dev:["Page développeur","Outils de test. Rien ici n'est visible des joueurs."],profiles:["Verbes irréguliers","Choisis ton profil pour retrouver ta progression, ou continue sans."],progress:["Ma progression","Réussites, erreurs et derniers tableaux de ce profil."],setup:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],exo:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],history:["Historique des versions","Les modifications apportées à la page, de la plus récente à la première."]};
-function showPage(id){["setup","exo","history","profiles","progress","dev"].forEach(x=>$(x).hidden=x!==id);if(id==="setup")renderResume();$("histbtn").hidden=id!=="setup";$("pagetitle").textContent=TITLES[id][0];$("pagesub").textContent=TITLES[id][1];window.scrollTo({top:0});}
+const TITLES={dev:["Mode développeur","Outils de test. Les joueurs ne voient rien de tout ça."],profiles:["Verbes irréguliers","Choisis ton profil pour retrouver ta progression, ou continue sans."],progress:["Ma progression","Réussites, erreurs et derniers tableaux de ce profil."],setup:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],exo:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],history:["Historique des versions","Les modifications apportées à la page, de la plus récente à la première."]};
+function showPage(id){["setup","exo","history","profiles","progress","dev"].forEach(x=>$(x).hidden=x!==id);if(id==="setup")renderResume();$("histbtn").hidden=id!=="setup";renderDevBtn();$("pagetitle").textContent=TITLES[id][0];$("pagesub").textContent=TITLES[id][1];window.scrollTo({top:0});}
 function renderErrLog(){let log=[];try{log=JSON.parse(localStorage.getItem("vi-errlog")||"[]");}catch(e){}
   $("errlogtxt").textContent=log.length?`${log.length} erreur${log.length>1?"s":""} enregistrée${log.length>1?"s":""} (les 20 dernières). Si quelque chose ne marche pas, copie ce journal et envoie-le.`:"Aucune erreur enregistrée. Si une erreur s'affiche quelque part sur la page, elle sera notée ici avec son code (E-xx).";
   $("errlogpre").textContent=log.join("\n");$("errlogcopy").disabled=!log.length;
@@ -1194,42 +1223,80 @@ $("errlogcopy").addEventListener("click",async()=>{try{await navigator.clipboard
 $("errlogclear").addEventListener("click",()=>{try{localStorage.removeItem("vi-errlog");}catch(e){}renderErrLog();});
 $("histbtn").addEventListener("click",()=>{renderErrLog();showPage("history");});
 
-// ===== Page développeur (ouverture : #dev dans l'adresse, ou 7 appuis sur le titre) =====
-let devOpen=false;
-try{devOpen=sessionStorage.getItem("vi-dev")==="1";}catch(e){}
-function openDev(){
-  showPage("dev");resetEyes();$("devpin").value="";$("deverr").textContent="";
-  $("devlogin").hidden=devOpen;$("devpanel").hidden=!devOpen;$("devlogout").hidden=!devOpen;
-  $("devstate").textContent=devOpen?"Déverrouillée pour cette session":"Verrouillée";
-  if(devOpen)renderDev();else $("devpin").focus();
+// ===== Mode développeur =====
+// Activation : #dev dans l'adresse, ou 7 appuis sur le titre, puis le code (vérifié par Supabase).
+// Ensuite un bouton DEV reste en haut de toutes les pages, et les simulations choisies s'appliquent au vrai jeu.
+// Sortie : « Quitter le mode dev », ou recharger la page. Le code n'est pas redemandé tant que l'onglet reste ouvert.
+let devUnlocked=false,beforeDev="setup";
+try{devUnlocked=sessionStorage.getItem("vi-dev")==="1";}catch(e){}
+const SIM_ERRORS=[["E-01","Pas de connexion internet."],["E-02","Le serveur ne répond pas (délai dépassé)."],["E-03","Impossible de joindre le serveur."],["E-11","Accès refusé par le serveur."],["E-12","Table ou fonction introuvable côté serveur."],["E-13","Doublon."],["E-14","Erreur interne du serveur."],["E-15","Réponse illisible du serveur."],["E-20","Le serveur a refusé le code."],["E-00","Erreur sans code."]];
+const SIM_MSG=Object.fromEntries(SIM_ERRORS);
+const SIM_STATUS={"E-11":403,"E-12":404,"E-13":409,"E-14":500};
+(function(){const sel=$("devforce");const o=document.createElement("option");o.value="";o.textContent="Rien (fonctionnement normal)";sel.appendChild(o);
+  SIM_ERRORS.forEach(([c])=>{const x=document.createElement("option");x.value=c;x.textContent=c+" · "+(SIMPLE[c]||SIM_MSG[c]);sel.appendChild(x);});})();
+
+function currentPage(){return ["setup","exo","history","profiles","progress"].find(x=>!$(x).hidden)||"setup";}
+function renderDevBtn(){
+  const b=$("devbtn");if(!b)return;
+  b.hidden=!devMode||!$("dev").hidden;
+  const on=[];if(devSim.code)on.push(devSim.code);if(devSim.delay)on.push("+"+devSim.delay/1000+" s");
+  $("devflag").textContent=on.join(" ");b.classList.toggle("on",on.length>0);
+  b.title=on.length?"Mode développeur · simulation active : "+on.join(", "):"Mode développeur";b.setAttribute("aria-label",b.title);
 }
-$("devback").addEventListener("click",()=>showPage("setup"));
-$("devlogout").addEventListener("click",()=>{devOpen=false;try{sessionStorage.removeItem("vi-dev");}catch(e){}openDev();});
+function openDev(){
+  if($("dev").hidden)beforeDev=currentPage();
+  if(devUnlocked)devMode=true;
+  showPage("dev");resetEyes();$("devpin").value="";$("deverr").textContent="";
+  $("devlogin").hidden=devMode;$("devpanel").hidden=!devMode;
+  $("devstate").textContent=devMode?"Mode développeur actif":"Entre le code pour activer le mode développeur";
+  if(devMode)renderDev();else $("devpin").focus();
+}
+function leaveDev(){showPage(devMode?beforeDev:"setup");}
+$("devback").addEventListener("click",leaveDev);
+$("devbtn").addEventListener("click",openDev);
 $("devlogin").addEventListener("submit",async e=>{
   e.preventDefault();$("deverr").textContent="";
-  try{const ok=await rpc("verify_dev_pin",{p_pin:$("devpin").value});
-    if(ok){devOpen=true;try{sessionStorage.setItem("vi-dev","1");}catch(e){}openDev();}
+  try{const ok=await sb("rpc/verify_dev_pin",{method:"POST",body:JSON.stringify({p_pin:$("devpin").value})},true);
+    if(ok){devUnlocked=true;try{sessionStorage.setItem("vi-dev","1");}catch(e){}openDev();}
     else{$("deverr").textContent="Code incorrect.";$("devpin").select();}
-  }catch(err){showErr("deverr","ouverture de la page développeur",err);if(err.code==="E-12")$("deverr").appendChild(document.createTextNode(" (la fonction verify_dev_pin manque dans Supabase)"));}
+  }catch(err){showErr("deverr","activation du mode développeur",err);if(err.code==="E-12")$("deverr").appendChild(document.createTextNode(" (la fonction verify_dev_pin manque dans Supabase)"));}
 });
-// 7 appuis sur le titre en moins de 3 s
+$("devquit").addEventListener("click",()=>{
+  devMode=false;devUnlocked=false;Object.assign(devSim,{code:"",scope:"all",delay:0});
+  try{sessionStorage.removeItem("vi-dev");}catch(e){}
+  showPage("setup");
+});
+// 7 appuis sur le titre en moins de 3 s (sur n'importe quelle page)
 let taps=[];
 $("pagetitle").addEventListener("click",()=>{const now=Date.now();taps=taps.filter(t=>now-t<3000);taps.push(now);if(taps.length>=7){taps=[];openDev();}});
 // #dev dans l'adresse
 function checkHash(){if(location.hash==="#dev"){history.replaceState(null,"",location.pathname+location.search);openDev();}}
 window.addEventListener("hashchange",checkHash);
 
-const SIM_ERRORS=[["E-01","Pas de connexion internet."],["E-02","Le serveur ne répond pas (délai dépassé)."],["E-03","Impossible de joindre le serveur."],["E-11","Accès refusé par le serveur."],["E-12","Table ou fonction introuvable côté serveur."],["E-13","Doublon."],["E-14","Erreur interne du serveur."],["E-15","Réponse illisible du serveur."],["E-20","Le serveur a refusé le code."],["E-00","Erreur sans code."]];
+// --- simulations
+function renderSimState(){
+  $("devforce").value=devSim.code;$("devscope").value=devSim.scope;$("devdelay").value=String(devSim.delay);
+  $("devscope").disabled=!devSim.code;
+  const t=[];
+  if(devSim.code)t.push(`${devSim.scope==="all"?"toutes les requêtes":devSim.scope==="read"?"les lectures":"les écritures"} échouent en ${devSim.code}`);
+  if(devSim.delay)t.push(`chaque requête attend ${devSim.delay/1000} s de plus`);
+  $("devsimstate").textContent=t.length?"Actif : "+t.join(" ; ")+". Le bouton DEV en haut passe en rouge tant que c'est actif.":"Aucune simulation : le jeu fonctionne normalement.";
+  renderDevBtn();
+}
+$("devforce").addEventListener("change",()=>{devSim.code=$("devforce").value;renderSimState();});
+$("devscope").addEventListener("change",()=>{devSim.scope=$("devscope").value;renderSimState();});
+$("devdelay").addEventListener("change",()=>{devSim.delay=+$("devdelay").value;renderSimState();});
+$("devplay").addEventListener("click",leaveDev);
+$("devreset").addEventListener("click",()=>{Object.assign(devSim,{code:"",scope:"all",delay:0});renderSimState();});
+
 function renderDev(){
-  const sim=$("devsim");sim.innerHTML="";
-  SIM_ERRORS.forEach(([c,m])=>{const b=document.createElement("button");b.type="button";b.className="btn tiny";b.textContent=c;b.addEventListener("click",()=>{showErr("devsimout","simulation (page dev)",mkErr(c,m,"simulé depuis la page développeur"));renderDevLog();});sim.appendChild(b);});
-  $("devoffline").checked=devOffline;
-  // infos
+  renderSimState();
+  const sim=$("devsim");sim.innerHTML="";$("devsimout").textContent="";
+  SIM_ERRORS.forEach(([c,m])=>{const b=document.createElement("button");b.type="button";b.className="btn tiny";b.textContent=c;b.addEventListener("click",()=>{showErr("devsimout","aperçu (mode dev)",mkErr(c,m,"aperçu depuis le mode développeur"));renderDevLog();});sim.appendChild(b);});
   const voices=("speechSynthesis" in window)?speechSynthesis.getVoices():[];
   const en=voices.find(v=>/^en[-_]GB/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));
   const info=[["Version de la page",APP_VERSION],["Adresse",location.href.slice(0,120)],["Navigateur",navigator.userAgent.slice(0,140)],["Écran",`${innerWidth}×${innerHeight} (fenêtre), ${screen.width}×${screen.height} (écran), ×${devicePixelRatio}`],["Tactile",matchMedia("(pointer:coarse)").matches?"oui":"non"],["Thème",matchMedia("(prefers-color-scheme:dark)").matches?"sombre":"clair"],["En ligne (navigateur)",navigator.onLine?"oui":"non"],["Synthèse vocale",("speechSynthesis" in window)?`${voices.length} voix, anglaise : ${en?en.name+" ("+en.lang+")":"aucune"}`:"indisponible"],["Profil actif",profile?`${displayName(profile)} (${profile.id})`:"aucun"],["Supabase",SB_URL]];
   const tb=$("devinfo").querySelector("tbody");tb.innerHTML="";info.forEach(([k,v])=>{const tr=document.createElement("tr");[k,v].forEach(t=>{const td=document.createElement("td");td.textContent=t;tr.appendChild(td);});tb.appendChild(tr);});
-  // données locales
   const keys=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith("vi-"))keys.push(k);}}catch(e){}
   const kb=$("devkeys");kb.innerHTML="";$("devdump").textContent="";
   keys.sort().forEach(k=>{const b=document.createElement("button");b.type="button";b.className="btn tiny";let size=0;try{size=(localStorage.getItem(k)||"").length;}catch(e){}b.textContent=`${k} (${size} car.)`;
@@ -1244,22 +1311,21 @@ function renderDevLog(){
   [...log].reverse().forEach(line=>{const li=document.createElement("li");li.textContent=line;ol.appendChild(li);});
   $("deverrcopy").disabled=!log.length;
 }
-$("devoffline").addEventListener("change",()=>{devOffline=$("devoffline").checked;});
 $("devping").addEventListener("click",async()=>{
   const out=$("devsimout");out.textContent="Test en cours…";const t0=performance.now();
-  try{const r=await sb("profiles_list?select=id&limit=1");out.textContent=`Supabase répond en ${Math.round(performance.now()-t0)} ms (${r.length?"au moins un profil":"aucun profil"}).`;out.style.color="var(--ok)";}
-  catch(err){out.style.color="";showErr(out,"test Supabase (page dev)",err);}
+  try{const r=await sb("profiles_list?select=id&limit=1",{},true);out.textContent=`Supabase répond en ${Math.round(performance.now()-t0)} ms (${r.length?"au moins un profil":"aucun profil"}).`;out.style.color="var(--ok)";}
+  catch(err){out.style.color="";showErr(out,"test Supabase (mode dev)",err);}
   setTimeout(()=>{out.style.color="";},4000);renderDevLog();
 });
-$("devjserr").addEventListener("click",()=>{setTimeout(()=>{throw new Error("Erreur de test déclenchée depuis la page développeur");},0);setTimeout(renderDevLog,300);});
-$("devlogtest").addEventListener("click",()=>{logErr("test (page dev)",mkErr("E-00","Entrée de test ajoutée manuellement","aucun problème réel"));renderDevLog();});
+$("devjserr").addEventListener("click",()=>{setTimeout(()=>{throw new Error("Erreur de test déclenchée depuis le mode développeur");},0);setTimeout(renderDevLog,300);});
+$("devlogtest").addEventListener("click",()=>{logErr("test (mode dev)",mkErr("E-00","Entrée de test ajoutée manuellement","aucun problème réel"));renderDevLog();});
 $("devcopydump").addEventListener("click",async()=>{const t=$("devdump").textContent;if(!t)return;try{await navigator.clipboard.writeText(t);$("devcopydump").textContent="Copié !";setTimeout(()=>{$("devcopydump").textContent="Copier";},1500);}catch(e){}});
 $("devwipe").addEventListener("click",()=>{
   const b=$("devwipe");if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Confirmer : tout effacer ?";setTimeout(()=>{b.dataset.armed="0";b.textContent="Tout effacer sur cet appareil";},4000);return;}
   try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith("vi-"))ks.push(k);}ks.forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem("vi-dev");}catch(e){}
   location.reload();
 });
-$("deverrcopy").addEventListener("click",async()=>{try{let log=[];log=JSON.parse(localStorage.getItem("vi-errlog")||"[]");await navigator.clipboard.writeText(log.join("\n"));$("deverrcopy").textContent="Copié !";setTimeout(()=>{$("deverrcopy").textContent="Copier le journal";},1500);}catch(e){}});
+$("deverrcopy").addEventListener("click",async()=>{try{const log=JSON.parse(localStorage.getItem("vi-errlog")||"[]");await navigator.clipboard.writeText(log.join("\n"));$("deverrcopy").textContent="Copié !";setTimeout(()=>{$("deverrcopy").textContent="Copier le journal";},1500);}catch(e){}});
 $("deverrclear").addEventListener("click",()=>{try{localStorage.removeItem("vi-errlog");}catch(e){}renderDevLog();});
 $("histback").addEventListener("click",()=>showPage("setup"));
 buildHistory();
