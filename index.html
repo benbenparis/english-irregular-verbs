@@ -189,6 +189,8 @@ td .wrong{color:var(--bad);font-size:.88em;text-decoration:line-through;text-dec
 /* Barre de boutons collée en bas : elle déborde du padding de la carte pour masquer entièrement ce qui défile dessous */
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;bottom:0;z-index:5;background:var(--card);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));margin:8px -16px -16px;border-top:1px solid var(--line);border-radius:0 0 14px 14px}
 .row .btn{flex:1 1 auto;text-align:center}
+/* pendant la saisie (clavier ouvert), la barre n'est plus collée en bas : elle cachait la case suivante */
+#exo.typing .row{position:static}
 .result{width:100%;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .result.ok{color:var(--ok)}.result.bad{color:var(--bad)}
 details>summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
@@ -626,6 +628,8 @@ const COLS=["Base verbale","Prétérit","Participe passé","Traduction"];
 
 // Historique des versions (la plus récente en premier)
 const CHANGELOG=[
+  {v:"2.9.2",d:"20 déc. 2026",items:["Recharger la page rouvre là où on était : le formulaire de création de profil avec ce qui était déjà rempli (sauf le code), le mode sans profil, la page Progression ou l'Historique.","« Continuer sans profil » est mémorisé sur l'appareil, comme un profil choisi ; « Choisir un profil » ramène à la liste."]},
+  {v:"2.9.1",d:"20 déc. 2026",items:["Téléphone : pendant qu'on écrit, la barre Valider / Voir les réponses / Nouveau tableau ne reste plus collée par-dessus la case suivante ; elle revient en bas de l'écran dès qu'on a fini.","Entrée (ou « Suivant » sur le clavier) amène la case suivante au milieu de l'écran, sans avoir à faire défiler ; sur la dernière case, le clavier se ferme et la correction s'affiche."]},
   {v:"2.9",d:"20 déc. 2026",items:["Option « Masquer mon profil », à la création ou dans « Modifier » : le nom n'apparaît plus dans la liste, on ne le trouve qu'en tapant son prénom en entier (ou prénom + nom) dans la recherche.","Le masquage est assuré par le serveur : un profil masqué n'est jamais envoyé à la page tant que son prénom n'a pas été tapé."]},
   {v:"2.8",d:"20 déc. 2026",items:["Liste des profils classée par ordre alphabétique et regroupée par lettre.","Barre de recherche : on tape un nom et la liste se filtre (accents et majuscules ignorés ; Entrée ouvre le profil s'il n'en reste qu'un).","Barre de l'alphabet à droite, comme dans Contacts sur iPhone : un appui ou un glissement du doigt amène aux noms de la lettre ; les lettres sans nom sont grisées."]},
   {v:"2.7.1",d:"20 déc. 2026",items:["Mode développeur repensé : une fois activé (#dev ou 7 appuis sur le titre, puis le code), un bouton DEV reste en haut de toutes les pages.","Les simulations s'appliquent au vrai jeu : erreur forcée sur toutes les requêtes, les lectures ou les écritures, et délai ajouté. Le bouton DEV passe en rouge tant qu'une simulation est active.","On quitte le mode dev avec « Quitter le mode dev » ou en rechargeant la page.","Correctif : après « Changer de profil », recharger la page ramène bien à la liste des profils au lieu de rouvrir l'ancien profil.","Correctif : une sauvegarde en attente au moment de changer de profil est envoyée sur le bon profil."]},
@@ -716,7 +720,7 @@ buildCols();
 const SB_URL="https://lknelmxwkfrkkasdnelg.supabase.co";
 const SB_KEY="sb_publishable_AZWENyP1YrBlyrGJaIZKyQ_Z3rwQQjO";
 // Chaque erreur porte un code court (E-xx) et une explication en français ; le détail technique est gardé pour le signaler.
-const APP_VERSION="2.9";
+const APP_VERSION="2.9.2";
 function mkErr(code,msg,detail,status){const e=new Error(msg);e.code=code;e.detail=detail||"";e.status=status||0;return e;}
 // Mode développeur : actif jusqu'au rechargement ou à « Quitter le mode dev ». Ses simulations s'appliquent ici.
 let devMode=false;
@@ -852,7 +856,7 @@ function renderProfbar(){
   else{n.innerHTML="";n.appendChild(document.createTextNode("Sans profil"));const m=document.createElement("span");m.className="muted";m.textContent=" · la progression n'est pas enregistrée";n.appendChild(m);
     $("profedit").hidden=true;$("progbtn").hidden=true;$("profswitch").textContent="Choisir un profil";$("peditform").hidden=true;}
 }
-$("profswitch").addEventListener("click",()=>{leaveProfile();openProfiles();});
+$("profswitch").addEventListener("click",()=>{leaveProfile();setNoProfile(false);openProfiles();});
 $("profedit").addEventListener("click",()=>{
   const f=$("peditform");f.hidden=!f.hidden;if(f.hidden)return;resetEyes();
   $("einit").checked=!!profile.show_initial;$("ehide").checked=!!profile.hidden;$("ehideex").textContent=`(il n'apparaît pas dans la liste : on ne le trouve qu'en tapant « ${profile.first_name} » en entier dans la recherche)`;$("eoldwrap").hidden=!profile.has_pin;$("eold").value="";$("enew").value="";$("eerr").textContent="";$("eok").textContent="";
@@ -958,6 +962,7 @@ $("pq").addEventListener("keydown",async e=>{
   bar.addEventListener("pointermove",e=>{if(on)at(e);});
   ["pointerup","pointercancel"].forEach(t=>bar.addEventListener(t,()=>{on=false;}));})();
 function activate(p){
+  setNoProfile(false);
   profile={id:p.id,first_name:p.first_name,last_name:p.last_name,show_initial:!!p.show_initial,hidden:!!p.hidden_in_list,has_pin:!!p.has_pin};
   saveProfileLocal();renderProfbar();showPage("setup");return loadProgress();
 }
@@ -974,13 +979,23 @@ $("pinform").addEventListener("submit",async e=>{
   }catch(err){showErr("pinerr","vérification du code",err);}
 });
 function resetEyes(){document.querySelectorAll(".pw input").forEach(i=>{i.type="password";});document.querySelectorAll(".eye").forEach(b=>{b.innerHTML=EYE_OPEN;b.setAttribute("aria-label","Afficher le code");b.title="Afficher le code";});}
-$("pnew").addEventListener("click",()=>{resetEyes();$("pmain").hidden=true;$("pform").hidden=false;$("perr").textContent="";$("pfirst").value="";$("plast").value="";updateInitEx();$("pinit").checked=false;$("phide").checked=false;$("pusepin").checked=false;$("ppinwrap").hidden=true;$("ppin").value="";$("pfirst").focus();});
+function openCreate(d){
+  d=d||{};resetEyes();$("pmain").hidden=true;$("pform").hidden=false;$("perr").textContent="";
+  $("pfirst").value=d.first||"";$("plast").value=d.last||"";$("pinit").checked=!!d.init;$("phide").checked=!!d.hide;$("pusepin").checked=!!d.usepin;
+  $("ppinwrap").hidden=!d.usepin;$("ppin").value="";updateInitEx();
+  ssSet("vi-psub","create");saveDraft();
+  if(!matchMedia("(pointer:coarse)").matches||!d.first)$(d.first?"plast":"pfirst").focus();
+}
+function saveDraft(){if($("pform").hidden)return;ssSet("vi-pdraft",JSON.stringify({first:$("pfirst").value,last:$("plast").value,init:$("pinit").checked,hide:$("phide").checked,usepin:$("pusepin").checked}));}
+function closeCreate(){ssSet("vi-psub",null);ssSet("vi-pdraft",null);}
+["input","change"].forEach(t=>$("pform").addEventListener(t,saveDraft));
+$("pnew").addEventListener("click",()=>openCreate());
 function updateInitEx(){const f=$("pfirst").value.trim()||"Marie",l=$("plast").value.trim()||"Dupont";$("pinitex").textContent=`(ex. « ${f} ${l[0].toUpperCase()}. » au lieu de « ${f} ${l} »)`;
   $("phideex").textContent=`(il n'apparaît pas dans la liste : on ne le trouve qu'en tapant « ${f} » en entier dans la recherche)`;}
 $("pfirst").addEventListener("input",updateInitEx);$("plast").addEventListener("input",updateInitEx);
-$("pcancel").addEventListener("click",()=>{$("pform").hidden=true;$("pmain").hidden=false;});
+$("pcancel").addEventListener("click",()=>{closeCreate();$("pform").hidden=true;$("pmain").hidden=false;});
 $("pusepin").addEventListener("change",()=>{$("ppinwrap").hidden=!$("pusepin").checked;if($("pusepin").checked)$("ppin").focus();});
-$("pskip").addEventListener("click",()=>{leaveProfile();showPage("setup");});
+$("pskip").addEventListener("click",()=>{leaveProfile();closeCreate();setNoProfile(true);showPage("setup");});
 $("pform").addEventListener("submit",async e=>{
   e.preventDefault();$("perr").textContent="";
   const first=$("pfirst").value.trim(),last=$("plast").value.trim(),pin=$("pusepin").checked?$("ppin").value:"";
@@ -991,6 +1006,7 @@ $("pform").addEventListener("submit",async e=>{
     const p=res[0];p.has_pin=false;
     let pinErr=null;
     if(pin){try{const ok=await rpc("set_pin",{p_id:p.id,p_old:null,p_new:pin});p.has_pin=!!ok;if(!ok)pinErr=mkErr("E-20","Le serveur a refusé le code.");}catch(e){pinErr=e;}}
+    closeCreate();
     await activate(p);
     if(pinErr)setSync("le code n'a pas pu être enregistré, ajoute-le dans « Modifier »",pinErr,"enregistrement du code à la création du profil");
   }catch(err){
@@ -1301,7 +1317,14 @@ $("regen").addEventListener("click",generate);
 $("back").addEventListener("click",()=>showPage("setup"));
 // Le bouton Historique n'apparaît que sur la page de réglages
 const TITLES={dev:["Mode développeur","Outils de test. Les joueurs ne voient rien de tout ça."],profiles:["Verbes irréguliers","Choisis ton profil pour retrouver ta progression, ou continue sans."],progress:["Ma progression","Réussites, erreurs et derniers tableaux de ce profil."],setup:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],exo:["Verbes irréguliers","Une case est donnée par ligne, complète les trois autres. Tab ou Entrée pour passer à la case suivante."],history:["Historique des versions","Les modifications apportées à la page, de la plus récente à la première."]};
-function showPage(id){["setup","exo","history","profiles","progress","dev"].forEach(x=>$(x).hidden=x!==id);if(id==="setup")renderResume();$("histbtn").hidden=id!=="setup";renderDevBtn();$("pagetitle").textContent=TITLES[id][0];$("pagesub").textContent=TITLES[id][1];window.scrollTo({top:0});}
+function showPage(id){["setup","exo","history","profiles","progress","dev"].forEach(x=>$(x).hidden=x!==id);if(id==="setup")renderResume();$("histbtn").hidden=id!=="setup";renderDevBtn();$("pagetitle").textContent=TITLES[id][0];$("pagesub").textContent=TITLES[id][1];window.scrollTo({top:0});
+  // page à rouvrir si on recharge (le tableau en cours, lui, se reprend avec la bannière « Reprendre »)
+  const keep={setup:"setup",exo:"setup",history:"history",progress:"progress",profiles:"profiles"}[id];
+  if(keep)ssSet("vi-page",keep);}
+function ssGet(k){try{return sessionStorage.getItem(k);}catch(e){return null;}}
+function ssSet(k,v){try{if(v==null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v);}catch(e){}}
+function setNoProfile(on){try{if(on)localStorage.setItem("vi-noprofile","1");else localStorage.removeItem("vi-noprofile");}catch(e){}}
+function isNoProfile(){try{return localStorage.getItem("vi-noprofile")==="1";}catch(e){return false;}}
 function renderErrLog(){let log=[];try{log=JSON.parse(localStorage.getItem("vi-errlog")||"[]");}catch(e){}
   $("errlogtxt").textContent=log.length?`${log.length} erreur${log.length>1?"s":""} enregistrée${log.length>1?"s":""} (les 20 dernières). Si quelque chose ne marche pas, copie ce journal et envoie-le.`:"Aucune erreur enregistrée. Si une erreur s'affiche quelque part sur la page, elle sera notée ici avec son code (E-xx).";
   $("errlogpre").textContent=log.join("\n");$("errlogcopy").disabled=!log.length;
@@ -1427,7 +1450,20 @@ $("histback").addEventListener("click",()=>showPage("setup"));
 buildHistory();
 // Démarrage : page des profils si aucun n'est choisi
 renderProfbar();
-if(profile){showPage("setup");loadProgress();}else{openProfiles();}
+(function(){
+  const last=ssGet("vi-page");
+  if(profile){
+    showPage(last==="history"||last==="progress"?last:"setup");
+    if(last==="history")renderErrLog();
+    if(last==="progress")renderProgress();
+    loadProgress().then(()=>{if(!$("progress").hidden)renderProgress();});
+  }else if(isNoProfile()&&last!=="profiles"){
+    progress=emptyProgress();showPage(last==="history"?"history":"setup");if(last==="history")renderErrLog();
+  }else{
+    openProfiles();
+    if(ssGet("vi-psub")==="create"){let d={};try{d=JSON.parse(ssGet("vi-pdraft")||"{}");}catch(e){}openCreate(d);}
+  }
+})();
 checkHash();
 function applyIpa(){document.body.classList.toggle("noipa",$("noipa").checked);try{localStorage.setItem("vi-noipa",$("noipa").checked?"1":"0");}catch(e){}}
 try{$("noipa").checked=localStorage.getItem("vi-noipa")==="1";}catch(e){}
@@ -1435,12 +1471,20 @@ applyIpa();
 $("noipa").addEventListener("change",applyIpa);
 $("check").addEventListener("click",()=>check(false));
 $("reveal").addEventListener("click",()=>check(true));
+// Saisie : la barre de boutons se décroche tant qu'une case est active, et la case suivante est centrée à l'écran
+let typingTimer=null;
+$("grid").addEventListener("focusin",e=>{if(e.target.tagName==="INPUT"){clearTimeout(typingTimer);$("exo").classList.add("typing");}});
+$("grid").addEventListener("focusout",()=>{clearTimeout(typingTimer);typingTimer=setTimeout(()=>{const a=document.activeElement;if(!(a&&a.tagName==="INPUT"&&$("grid").contains(a)))$("exo").classList.remove("typing");},150);});
+function focusField(inp){
+  inp.focus({preventScroll:true});
+  setTimeout(()=>inp.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"}),60);
+}
 $("grid").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&e.target.tagName==="INPUT"){
     e.preventDefault();
-    const all=[...document.querySelectorAll("#grid input")];
+    const all=[...document.querySelectorAll("#grid input")].filter(x=>!x.disabled);
     const i=all.indexOf(e.target);
-    if(i<all.length-1)all[i+1].focus();else check(false);
+    if(i>=0&&i<all.length-1)focusField(all[i+1]);else{e.target.blur();check(false);}
   }
 });
 let curTimer=null;
