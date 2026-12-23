@@ -574,6 +574,8 @@ const COLS=["Base verbale","Prétérit","Participe passé","Traduction"];
 
 // Historique des versions (la plus récente en premier)
 const CHANGELOG=[
+  {v:"2.10.2",d:"23 déc. 2026",items:["Mode développeur : après l'avoir quitté, le code est redemandé pour revenir."]},
+  {v:"2.10.1",d:"23 déc. 2026",items:["Mode développeur : réouverture plus simple dans un onglet où il a déjà été ouvert, même après un rechargement."]},
   {v:"2.10",d:"21 déc. 2026",items:["Outils de test retirés de la page : ils ne sont plus visibles dans son code."]},
   {v:"2.9.2",d:"20 déc. 2026",items:["Recharger la page rouvre là où on était : le formulaire de création de profil avec ce qui était déjà rempli (sauf le code), le mode sans profil, la page Progression ou l'Historique.","« Continuer sans profil » est mémorisé sur l'appareil, comme un profil choisi ; « Choisir un profil » ramène à la liste."]},
   {v:"2.9.1",d:"20 déc. 2026",items:["Téléphone : pendant qu'on écrit, la barre Valider / Voir les réponses / Nouveau tableau ne reste plus collée par-dessus la case suivante ; elle revient en bas de l'écran dès qu'on a fini.","Entrée (ou « Suivant » sur le clavier) amène la case suivante au milieu de l'écran, sans avoir à faire défiler ; sur la dernière case, le clavier se ferme et la correction s'affiche."]},
@@ -667,7 +669,7 @@ buildCols();
 const SB_URL="https://lknelmxwkfrkkasdnelg.supabase.co";
 const SB_KEY="sb_publishable_AZWENyP1YrBlyrGJaIZKyQ_Z3rwQQjO";
 // Chaque erreur porte un code court (E-xx) et une explication en français ; le détail technique est gardé pour le signaler.
-const APP_VERSION="2.10";
+const APP_VERSION="2.10.2";
 function mkErr(code,msg,detail,status){const e=new Error(msg);e.code=code;e.detail=detail||"";e.status=status||0;return e;}
 // Crochet facultatif branché sur les requêtes (outils chargés après l'accès réservé)
 let sbHook=null,onShowPage=null;
@@ -1291,7 +1293,8 @@ renderProfbar();
 // ===== Accès réservé =====
 // Un mot tapé après # dans l'adresse est envoyé au serveur, qui dit seulement s'il est le bon.
 // Si oui, un code est demandé ; le serveur renvoie alors les outils, qui sont chargés dans la page.
-let gateWord="",gateFrom="setup";
+// Mémoire de l'onglet : vi-gate (les outils), vi-gate-w (le mot), vi-gate-ok (code déjà donné)
+let gateWord=ssGet("vi-gate-w")||"",gateFrom="setup";
 function currentPageId(){return PAGES.find(x=>!$(x).hidden)||"setup";}
 async function checkGate(){
   let w="";try{w=decodeURIComponent(location.hash.slice(1)).trim();}catch(e){}
@@ -1300,10 +1303,14 @@ async function checkGate(){
   let ok=false;
   try{ok=await sb("rpc/gate_check",{method:"POST",body:JSON.stringify({p_word:w})},true);}catch(e){logErr("accès réservé",e);return;}
   if(ok!==true)return;
-  gateWord=w;
-  const from=currentPageId();if(from!=="gate")gateFrom=from;
+  gateWord=w;ssSet("vi-gate-w",w);
   const cached=ssGet("vi-gate");
-  if(cached){runGate(cached);return;}
+  if(cached&&ssGet("vi-gate-ok")==="1"){const from=currentPageId();if(from!=="gate")gateFrom=from;runGate(cached);return;}
+  askGate(currentPageId());
+}
+// demande le code (aussi utilisé par les outils déjà chargés dans l'onglet)
+function askGate(from){
+  if(from&&from!=="gate")gateFrom=from;
   showPage("gate");resetEyes();$("gatepin").value="";$("gateerr").textContent="";$("gatepin").focus();
 }
 $("gateform").addEventListener("submit",async e=>{
@@ -1311,14 +1318,15 @@ $("gateform").addEventListener("submit",async e=>{
   try{
     const code=await sb("rpc/gate_open",{method:"POST",body:JSON.stringify({p_word:gateWord,p_pin:$("gatepin").value})},true);
     if(typeof code!=="string"||!code){$("gateerr").textContent="Code incorrect.";$("gatepin").select();return;}
-    ssSet("vi-gate",code);runGate(code);
+    ssSet("vi-gate",code);ssSet("vi-gate-ok","1");runGate(code);
   }catch(err){showErr("gateerr","accès réservé",err);}
 });
 $("gatecancel").addEventListener("click",()=>showPage(gateFrom));
-function runGate(code){
-  if(!window.gateLoaded){try{const sc=document.createElement("script");sc.textContent=code;document.body.appendChild(sc);}catch(e){logErr("accès réservé",e);}}
-  if(typeof window.gateStart==="function")window.gateStart(gateFrom);
+function loadGate(code){
+  if(window.gateLoaded)return;
+  try{const sc=document.createElement("script");sc.textContent=code;document.body.appendChild(sc);}catch(e){logErr("accès réservé",e);}
 }
+function runGate(code){loadGate(code);if(typeof window.gateStart==="function")window.gateStart(gateFrom);}
 window.addEventListener("hashchange",checkGate);
 
 (function(){
@@ -1335,6 +1343,8 @@ window.addEventListener("hashchange",checkGate);
     if(ssGet("vi-psub")==="create"){let d={};try{d=JSON.parse(ssGet("vi-pdraft")||"{}");}catch(e){}openCreate(d);}
   }
 })();
+// déjà déverrouillé dans cet onglet : recharger sans rien ouvrir
+{const c=ssGet("vi-gate");if(c)loadGate(c);}
 checkGate();
 function applyIpa(){document.body.classList.toggle("noipa",$("noipa").checked);try{localStorage.setItem("vi-noipa",$("noipa").checked?"1":"0");}catch(e){}}
 try{$("noipa").checked=localStorage.getItem("vi-noipa")==="1";}catch(e){}
